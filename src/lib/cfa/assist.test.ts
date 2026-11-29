@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
-import { createCfaAssist, parseDraftedExplanation } from '@/lib/cfa/assist';
+import {
+  createCfaAssist,
+  MAX_EARLIER_STEM_CHARS,
+  parseDraftedExplanation,
+} from '@/lib/cfa/assist';
 
 function harness(results: Array<string | null>) {
   let clock = 0;
@@ -58,6 +62,22 @@ describe('createCfaAssist', () => {
     });
     expect(readText).toHaveBeenCalledWith(`assist/${job.jobId}.json`);
     expect(remove).toHaveBeenCalledWith(`assist/${job.jobId}.json`);
+  });
+
+  it('sends the earlier part as context when adding parts', async () => {
+    const { assist, startJob } = harness([
+      JSON.stringify({ status: 'done', output: placeholderOutput }),
+    ]);
+    await assist.extract({
+      screenshotKeys: ['screenshots/c-1/1.png'],
+      moduleName: 'Alpha Module',
+      readingName: 'Alpha Reading One',
+      earlierParts: { labels: ['a', 'b'], stem: 'x'.repeat(MAX_EARLIER_STEM_CHARS + 50) },
+    });
+    const job = (startJob.mock.calls[0] as unknown[])[0] as { contextJson: string };
+    const context = JSON.parse(job.contextJson) as Record<string, string>;
+    expect(context.earlierParts).toBe('a, b');
+    expect(context.earlierStem).toHaveLength(MAX_EARLIER_STEM_CHARS);
   });
 
   it('surfaces a failed job’s message', async () => {

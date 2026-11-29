@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useCfa } from '@/components/sections/labs/cfa/cfa-context';
 import { CfaPageHeader, CfaReady } from '@/components/sections/labs/cfa/cfa-page-state';
@@ -17,14 +18,22 @@ import {
   cfaSecondaryButtonClassName,
 } from '@/components/sections/labs/cfa/cfa-ui';
 import { cfa } from '@/data';
-import { fill } from '@/lib/cfa/format';
-import { partLetter } from '@/lib/cfa/groups';
+import { fill, stemPreview } from '@/lib/cfa/format';
+import {
+  nextFreePart,
+  partLetter,
+  planAddParts,
+  usedParts,
+  withGroupFields,
+  type AddPartsPlan,
+  type GroupPlacement,
+} from '@/lib/cfa/groups';
 import { imageFilesFrom, MAX_SCREENSHOTS_PER_CAPTURE } from '@/lib/cfa/images';
 import { newCfaId, screenshotKey } from '@/lib/cfa/paths';
 import { prepareScreenshot } from '@/lib/cfa/prepare-screenshot';
 import { emptyDraft, type QuestionDraft } from '@/lib/cfa/question';
 import { findModule, moduleName, readingName } from '@/lib/cfa/syllabus';
-import type { CfaQuestionInput } from '@/lib/cfa/types';
+import type { CfaQuestion, CfaQuestionInput } from '@/lib/cfa/types';
 import { cn } from '@/lib/utils';
 
 type PendingImage = { id: string; file: File; previewUrl: string };
@@ -32,38 +41,104 @@ type PendingImage = { id: string; file: File; previewUrl: string };
 type ReviewItem = {
   draft: QuestionDraft;
   answerOrigin: 'extracted' | 'missing';
+  /** Add part: the letter Extraction read was taken, so the part was relabelled. */
+  partNote?: string;
 };
 
 type Phase =
   | { kind: 'collect' }
   | { kind: 'working'; label: string }
   | { kind: 'error'; message: string }
-  | { kind: 'review'; items: ReviewItem[]; index: number; warnings: string[]; savedCount: number };
+  | {
+      kind: 'review';
+      items: ReviewItem[];
+      index: number;
+      warnings: string[];
+      savedCount: number;
+      /** Add part: how the new parts join the target's group. */
+      addPlan: AddPartsPlan | null;
+    };
 
-export function CfaCapture() {
+export type CfaCaptureProps = {
+  /** Add part: the Question whose group the new parts join (`?addTo=`). */
+  addToQuestionId?: string | null;
+};
+
+export function CfaCapture({ addToQuestionId = null }: CfaCaptureProps) {
   const copy = cfa.capture;
   return (
     <div className="space-y-5">
-      <CfaPageHeader
-        heading={copy.heading}
-        description={copy.description}
-        actions={
-          <Link href="/labs/cfa/import" className={cfaLinkClassName}>
-            {copy.importLinkLabel}
+      {addToQuestionId ? (
+        <>
+          <Link
+            href={`/labs/cfa/questions/${encodeURIComponent(addToQuestionId)}`}
+            className={cfaLinkClassName}
+          >
+            ← {copy.backToQuestionLabel}
           </Link>
-        }
-      />
+          <CfaPageHeader heading={copy.addPartHeading} />
+        </>
+      ) : (
+        <CfaPageHeader
+          heading={copy.heading}
+          description={copy.description}
+          actions={
+            <Link href="/labs/cfa/import" className={cfaLinkClassName}>
+              {copy.importLinkLabel}
+            </Link>
+          }
+        />
+      )}
       <CfaReady>
-        <CaptureFlow />
+        {addToQuestionId ? (
+          <AddPartFlow questionId={addToQuestionId} />
+        ) : (
+          <CaptureFlow target={null} />
+        )}
       </CfaReady>
     </div>
   );
 }
 
-function CaptureFlow() {
+function AddPartFlow({ questionId }: { questionId: string }) {
+  const { bank } = useCfa();
+  const target = bank.questions.find((item) => item.id === questionId) ?? null;
+  if (!target) {
+    return (
+      <p className={cfaMutedClassName} role="status">
+        {cfa.capture.addPartNotFoundLabel}{' '}
+        <Link href="/labs/cfa/questions" className={cfaLinkClassName}>
+          {cfa.questionDetail.backLabel}
+        </Link>
+      </p>
+    );
+  }
+  return <CaptureFlow target={target} />;
+}
+
+/**
+ * Module, Reading and Source for this Capture. A normal Capture uses (and
+ * remembers) this device's defaults; Add part takes them from the target
+ * Question and leaves the remembered defaults alone.
+ */
+function useCaptureContext(target: CfaQuestion | null) {
+  const [stored, setStored] = useCaptureDefaults();
+  const [fromTarget, setFromTarget] = useState(() =>
+    target
+      ? { moduleId: target.module, readingId: target.reading, source: target.source ?? '' }
+      : null,
+  );
+  return fromTarget
+    ? ([fromTarget, setFromTarget] as const)
+    : ([stored, setStored] as const);
+}
+
+function CaptureFlow({ target }: { target: CfaQuestion | null }) {
   const copy = cfa.capture;
-  const { lab, syllabus, updateBank } = useCfa();
-  const [defaults, setDefaults] = useCaptureDefaults();
+  const router = useRouter();
+  const { lab, syllabus, bank, updateBank } = useCfa();
+  const [defaults, setDefaults] = useCaptureContext(target);
+  const promoted = useRef(false);
   const [images, setImages] = useState<PendingImage[]>([]);
   const [uploadedKeys, setUploadedKeys] = useState<string[]>([]);
   const [phase, setPhase] = useState<Phase>({ kind: 'collect' });
@@ -144,6 +219,52 @@ function CaptureFlow() {
     });
   }
 
+  /**
+   * Group fields and notes for `parts.length` new Questions. A normal Capture
+   * links several questions as a new group; Add part appends every one to the
+   * target's group after its last part.
+   */
+  function placeParts(parts: Array<string | null | undefined>): {
+    addPlan: AddPartsPlan | null;
+    placements: Array<{ fields: GroupPlacement; note?: string }>;
+  } {
+    if (!target) {
+      const groupId = parts.length > 1 ? newCfaId('group') : null;
+      return {
+        addPlan: null,
+        placements: parts.map((part, index) => ({
+          fields: {
+            groupId,
+            groupOrder: groupId ? index : null,
+            groupPart: groupId ? (part ?? partLetter(index)) : null,
+          },
+        })),
+      };
+    }
+    const addPlan = planAddParts(target, bank.questions, () => newCfaId('group'));
+    const taken = usedParts(addPlan.existing);
+    return {
+      addPlan,
+      placements: parts.map((wanted, index) => {
+        const { part, changed } = nextFreePart(taken, wanted);
+        taken.push(part);
+        return {
+          fields: { groupId: addPlan.groupId, groupOrder: addPlan.nextOrder + index, groupPart: part },
+          note: changed
+            ? fill(copy.partRelabelledNote, { wanted: (wanted ?? '').trim().toLowerCase(), part })
+            : undefined,
+        };
+      }),
+    };
+  }
+
+  /** Add part: the group's first saved part, whose stem carries the shared scenario. */
+  function earlierParts() {
+    if (!target) return undefined;
+    const { existing } = planAddParts(target, bank.questions, () => '');
+    return { labels: usedParts(existing), stem: existing[0]?.stem ?? target.stem };
+  }
+
   async function extract() {
     if (!lab || images.length === 0) return;
     try {
@@ -154,6 +275,7 @@ function CaptureFlow() {
         screenshotKeys: keys,
         moduleName: moduleName(syllabus, defaults.moduleId),
         readingName: readingName(syllabus, defaults.moduleId, defaults.readingId),
+        ...(target ? { earlierParts: earlierParts() } : {}),
       });
       if (!result.ok) {
         setPhase({ kind: 'error', message: result.error });
@@ -161,14 +283,16 @@ function CaptureFlow() {
       }
       // Several questions from one Capture are parts of one Question group:
       // skipped parts are not saved; the rest keep their extraction order.
-      const groupId = result.questions.length > 1 ? newCfaId('group') : null;
+      const { addPlan, placements } = placeParts(result.questions.map((question) => question.part));
       setPhase({
         kind: 'review',
         index: 0,
         savedCount: 0,
         warnings: result.warnings,
+        addPlan,
         items: result.questions.map((question, index) => ({
           answerOrigin: question.answer ? 'extracted' : 'missing',
+          partNote: placements[index].note,
           draft: {
             ...baseDraft(keys),
             stem: question.stem,
@@ -176,9 +300,7 @@ function CaptureFlow() {
             answer: question.answer,
             explanation: question.explanation ?? '',
             calculator: question.calculator ?? '',
-            groupId,
-            groupOrder: groupId ? index : null,
-            groupPart: groupId ? (question.part ?? partLetter(index)) : null,
+            ...placements[index].fields,
           },
         })),
       });
@@ -193,12 +315,19 @@ function CaptureFlow() {
   async function enterManually() {
     try {
       const keys = images.length > 0 ? await uploadAll() : [];
+      const { addPlan, placements } = placeParts([null]);
       setPhase({
         kind: 'review',
         index: 0,
         savedCount: 0,
         warnings: [],
-        items: [{ draft: baseDraft(keys), answerOrigin: 'missing' }],
+        addPlan,
+        items: [
+          {
+            draft: { ...baseDraft(keys), ...(addPlan ? placements[0].fields : {}) },
+            answerOrigin: 'missing',
+          },
+        ],
       });
     } catch (error) {
       setPhase({
@@ -234,13 +363,39 @@ function CaptureFlow() {
       void discard();
       return;
     }
+    if (target) {
+      router.push(`/labs/cfa/questions/${encodeURIComponent(target.id)}`);
+      return;
+    }
     resetCapture(copy.savedLabel);
+  }
+
+  /**
+   * Add part to a standalone Question: before the first new part is saved,
+   * the target becomes part (a) of the new group. It keeps its id, so its
+   * Attempts, Flags and Mistakes deck state stay; only group fields change.
+   */
+  async function promoteTarget(plan: AddPartsPlan) {
+    if (!lab || !target || !plan.promote || promoted.current) return;
+    const current = bank.questions.find((item) => item.id === target.id) ?? target;
+    if (current.groupId !== plan.groupId) {
+      const updated = await lab.service.updateQuestion(
+        current.id,
+        withGroupFields(current, plan.promote),
+      );
+      updateBank((value) => ({
+        ...value,
+        questions: value.questions.map((item) => (item.id === updated.id ? updated : item)),
+      }));
+    }
+    promoted.current = true;
   }
 
   async function save(input: CfaQuestionInput) {
     if (!lab) throw new Error(cfa.common.notConfiguredLabel);
+    if (phase.kind === 'review' && phase.addPlan) await promoteTarget(phase.addPlan);
     const question = await lab.service.createQuestion(input);
-    updateBank((bank) => ({ ...bank, questions: [...bank.questions, question] }));
+    updateBank((value) => ({ ...value, questions: [...value.questions, question] }));
     setDefaults({ moduleId: input.module, readingId: input.reading, source: input.source ?? '' });
     advance(true);
   }
@@ -249,26 +404,45 @@ function CaptureFlow() {
 
   if (phase.kind === 'review') {
     const item = phase.items[phase.index];
+    // Add part counts the parts already in the group, so "Part c of 3".
+    const groupSize = (phase.addPlan?.existing.length ?? 0) + phase.items.length;
     return (
       <div className="space-y-4">
-        {phase.items.length > 1 ? (
+        {phase.addPlan ? <AddPartTarget target={target} plan={phase.addPlan} /> : null}
+        {phase.items.length > 1 || phase.addPlan ? (
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className={cfaMutedClassName}>
-              {fill(copy.multipleFoundLabel, { count: phase.items.length })}{' '}
-              {fill(copy.questionOfLabel, { index: phase.index + 1, count: phase.items.length })}
+              {phase.items.length > 1 ? (
+                <>
+                  {fill(copy.multipleFoundLabel, { count: phase.items.length })}{' '}
+                  {fill(copy.questionOfLabel, { index: phase.index + 1, count: phase.items.length })}
+                  {item.draft.groupPart ? ' · ' : null}
+                </>
+              ) : null}
               {item.draft.groupPart
-                ? ` · ${fill(copy.partOfLabel, { part: item.draft.groupPart, count: phase.items.length })}`
+                ? fill(phase.addPlan ? copy.partOfGroupLabel : copy.partOfLabel, {
+                    part: item.draft.groupPart,
+                    count: groupSize,
+                  })
                 : null}
             </p>
-            <button type="button" className={cfaSecondaryButtonClassName} onClick={() => advance(false)}>
-              {copy.skipLabel}
-            </button>
+            {phase.items.length > 1 ? (
+              <button type="button" className={cfaSecondaryButtonClassName} onClick={() => advance(false)}>
+                {copy.skipLabel}
+              </button>
+            ) : null}
           </div>
+        ) : null}
+        {item.partNote ? (
+          <p className={cn(cfaCardClassName, 'p-3 font-body text-sm')} role="note">
+            {item.partNote}
+          </p>
         ) : null}
         <CfaQuestionForm
           key={`${phase.index}-${item.draft.screenshotKeys.join(',')}`}
           initial={item.draft}
           answerOrigin={item.answerOrigin}
+          excludeQuestionId={target?.id}
           warnings={phase.warnings}
           localScreenshotUrls={localUrls}
           onSave={save}
@@ -285,6 +459,12 @@ function CaptureFlow() {
 
   return (
     <div className="space-y-5">
+      {target ? (
+        <AddPartTarget
+          target={target}
+          plan={planAddParts(target, bank.questions, () => '')}
+        />
+      ) : null}
       {notice ? (
         <p className={cn(cfaCardClassName, 'p-3 font-body text-sm')} role="status">
           {notice}
@@ -449,6 +629,24 @@ function CaptureFlow() {
           </button>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+/** Add part: which Question the new parts join. */
+function AddPartTarget({ target, plan }: { target: CfaQuestion | null; plan: AddPartsPlan }) {
+  const copy = cfa.capture;
+  if (!target) return null;
+  const labels = usedParts(plan.existing);
+  return (
+    <div className={cn(cfaCardClassName, 'space-y-1 p-3')}>
+      <p className="font-body text-xs uppercase tracking-wide text-[var(--mono-500)]">
+        {copy.addPartTargetLabel}
+      </p>
+      <p className="font-body text-sm">{stemPreview(plan.existing[0]?.stem ?? target.stem)}</p>
+      <p className={cfaMutedClassName}>
+        {fill(copy.addPartDescription, { last: labels[labels.length - 1] ?? 'a' })}
+      </p>
     </div>
   );
 }
