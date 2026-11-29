@@ -144,6 +144,28 @@ describe('prompts', () => {
     expect(text).toContain('these 2 screenshots');
     expect(text).toContain('Module: Placeholder module');
     expect(text).toContain('Reading: Placeholder reading');
+    expect(text).not.toContain('Earlier part');
+  });
+
+  it('adds the earlier part as scenario context when adding parts', () => {
+    const text = buildUserPrompt(
+      'extract',
+      {
+        moduleName: 'Placeholder module',
+        earlierParts: 'a, b',
+        earlierStem: 'Placeholder case: a widget maker.\n\nPlaceholder part one?',
+      },
+      1,
+    );
+    expect(text).toContain('earlier parts (a, b) are already saved');
+    expect(text).toContain('Return only the questions visible in these screenshots');
+    expect(text).toContain('do not show the shared scenario');
+    expect(text).toContain('<<<\nPlaceholder case: a widget maker.\n\nPlaceholder part one?\n>>>');
+  });
+
+  it('ignores an empty earlier stem', () => {
+    const text = buildUserPrompt('extract', { earlierParts: 'a', earlierStem: '  ' }, 1);
+    expect(text).not.toContain('Earlier part');
   });
 
   it('embeds the question for a draft explanation', () => {

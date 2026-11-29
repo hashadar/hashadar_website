@@ -28,9 +28,25 @@ export type CfaAssist = {
     screenshotKeys: string[];
     moduleName: string;
     readingName: string;
+    /**
+     * Add part: the existing parts of the Question group the screenshots
+     * continue, so new parts can repeat the shared scenario when the new
+     * screenshots do not show it.
+     */
+    earlierParts?: EarlierPartsContext;
   }) => Promise<ExtractionResult>;
   draftExplanation: (input: DraftExplanationInput) => Promise<DraftedExplanation>;
 };
+
+export type EarlierPartsContext = {
+  /** Labels of the parts already saved, in order (e.g. ["a", "b"]). */
+  labels: string[];
+  /** The first saved part's full stem: the shared scenario, then that part's question line. */
+  stem: string;
+};
+
+/** Longest earlier-part stem sent as context (the function caps the whole context at 20,000 characters). */
+export const MAX_EARLIER_STEM_CHARS = 15_000;
 
 export type StartAssistJob = (input: {
   jobId: string;
@@ -124,8 +140,13 @@ export function createCfaAssist(options: {
   }
 
   return {
-    async extract({ screenshotKeys, moduleName, readingName }) {
-      const output = await run('extract', screenshotKeys, { moduleName, readingName });
+    async extract({ screenshotKeys, moduleName, readingName, earlierParts }) {
+      const context: Record<string, unknown> = { moduleName, readingName };
+      if (earlierParts && earlierParts.stem.trim()) {
+        context.earlierParts = earlierParts.labels.join(', ');
+        context.earlierStem = earlierParts.stem.slice(0, MAX_EARLIER_STEM_CHARS);
+      }
+      const output = await run('extract', screenshotKeys, context);
       return parseExtractionOutput(output);
     },
     async draftExplanation({ question, moduleName, readingName, screenshotKeys }) {

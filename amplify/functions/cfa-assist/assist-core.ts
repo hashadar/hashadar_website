@@ -148,6 +148,35 @@ function contextLine(context: Record<string, unknown>, key: string, label: strin
     : null;
 }
 
+/**
+ * Add part: the screenshots continue a multi-part question whose earlier parts
+ * are already saved. The first earlier part's stem carries the shared scenario.
+ */
+function earlierPartsBlock(context: Record<string, unknown>): string | null {
+  const stem = typeof context.earlierStem === 'string' ? context.earlierStem.trim() : '';
+  if (!stem) return null;
+  const labels =
+    typeof context.earlierParts === 'string' && context.earlierParts.trim()
+      ? context.earlierParts.trim()
+      : null;
+  return [
+    '',
+    `These screenshots continue a multi-part question whose earlier part${
+      labels ? `s (${labels})` : ''
+    } are already saved. Rules for this request:`,
+    '- Return only the questions visible in these screenshots. Do not return the earlier parts again.',
+    '- Every returned question is a part of the same multi-part question: set "part" to its letter if one is shown, otherwise null.',
+    '- If these screenshots do not show the shared scenario or exhibits, put the shared scenario from the earlier part below at the top of every stem you return, then that part\'s own question line.',
+    '- If these screenshots do show the shared scenario or exhibits, transcribe them from the screenshots instead.',
+    '- The earlier part below starts with the shared scenario and ends with its own question line; never copy that last question line or its options.',
+    '',
+    'Earlier part (context only):',
+    '<<<',
+    stem,
+    '>>>',
+  ].join('\n');
+}
+
 export function buildUserPrompt(
   task: CfaAssistTask,
   context: Record<string, unknown>,
@@ -160,6 +189,7 @@ export function buildUserPrompt(
       } into the JSON shape described.`,
       contextLine(context, 'moduleName', 'Module'),
       contextLine(context, 'readingName', 'Reading'),
+      earlierPartsBlock(context),
     ];
     return lines.filter(Boolean).join('\n');
   }

@@ -1146,6 +1146,13 @@ export interface CfaCopyCapture {
   skipLabel: string;
   savedLabel: string;
   warningsLabel: string;
+  addPartHeading: string;
+  addPartDescription: string;
+  addPartTargetLabel: string;
+  addPartNotFoundLabel: string;
+  partOfGroupLabel: string;
+  partRelabelledNote: string;
+  backToQuestionLabel: string;
 }
 
 export interface CfaCopyForm {
@@ -1278,6 +1285,11 @@ export interface CfaCopyBank {
   emptyLabel: string;
   importLinkLabel: string;
   deckBadgeLabel: string;
+  countWithPartsLabel: string;
+  partsBadgeLabel: string;
+  partChipLabel: string;
+  partMatchedLabel: string;
+  groupDeckBadgeLabel: string;
 }
 
 export interface CfaCopyQuestionDetail {
@@ -1316,6 +1328,16 @@ export interface CfaCopyQuestionDetail {
   modeTimedLabel: string;
   modeMistakesLabel: string;
   modeRecentLabel: string;
+  addPartLabel: string;
+  moveUpLabel: string;
+  moveDownLabel: string;
+  partLabelInputLabel: string;
+  savePartLabelLabel: string;
+  partLabelTakenLabel: string;
+  detachLabel: string;
+  detachAriaLabel: string;
+  detachLastNote: string;
+  groupEditErrorLabel: string;
 }
 
 export interface CfaPageData {
