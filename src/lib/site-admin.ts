@@ -6,8 +6,10 @@ import {
 } from '@/lib/court-board/court-board-ssr-config';
 
 /**
- * Server-side proof that the caller is the Site Admin. Server Actions are public
- * HTTP endpoints, so hiding the form behind `/admin` is not access control: the
+ * Server-side proof that the caller is the Site Admin, shared by every Server
+ * Action that reads or writes Site Admin data (Court Board Admin, the WMW
+ * Workbook pull). Server Actions are public HTTP endpoints, so hiding a form
+ * behind `/admin` or a page behind `RequireSiteAuth` is not access control: the
  * browser sends its Cognito ID token and we verify signature, issuer, audience
  * and expiry here. The user pool is admin-create-only (ADR 0013), so any valid
  * token from it is the Site Admin's.
@@ -47,7 +49,11 @@ export function createIsSiteAdmin(
 
 let cached: IsSiteAdmin | null = null;
 
-/** The verifier for this deployment's user pool, built once per server process. */
+/**
+ * The verifier for this deployment's user pool, built once per server process.
+ * The pool ids are written into `courtBoardSsrConfig` at build time
+ * (scripts/write-amplify-ssr-env.ts); they are the site-wide Cognito pool.
+ */
 export function isSiteAdmin(token: unknown): Promise<boolean> {
   cached ??= createIsSiteAdmin(courtBoardSsrConfig);
   return cached(token);

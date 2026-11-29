@@ -27,9 +27,25 @@ export function createUnavailableWorkbookSource(
   };
 }
 
-/** Client-safe source that delegates the Sheets pull to a Server Action. */
+/** The signed-in Site Admin's Cognito ID token, or null when there is none. */
+export async function currentIdToken(): Promise<string | null> {
+  try {
+    const { fetchAuthSession } = await import('aws-amplify/auth');
+    const session = await fetchAuthSession();
+    return session.tokens?.idToken?.toString() ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Client-safe source that delegates the Sheets pull to a Server Action. The
+ * action is a public endpoint, so it is sent the caller's ID token and checks
+ * it on the server (issue #312).
+ */
 export function createServerPullWorkbookSource(
-  pullTabs: () => Promise<WmwWorkbookRaw> = () => pullWmwWorkbookTabs(),
+  pullTabs: () => Promise<WmwWorkbookRaw> = async () =>
+    pullWmwWorkbookTabs(await currentIdToken()),
 ): WmwWorkbookSource {
   return {
     async pullTabs() {
