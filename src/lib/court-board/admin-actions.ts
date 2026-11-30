@@ -13,7 +13,7 @@ import {
   type CreateClubResult,
   type ReplaceOrganiserLinkResult,
 } from '@/lib/court-board/admin-service';
-import { isSiteAdmin } from '@/lib/court-board/site-admin';
+import { isSiteAdmin } from '@/lib/site-admin';
 import { getCourtBoardRuntime } from '@/lib/court-board/store-provider';
 
 const deps: AdminServiceDeps = {
