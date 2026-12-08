@@ -34,6 +34,17 @@ import { revalidateSiteContent } from '@/lib/site-content/revalidate';
 const fieldClassName =
   'mt-2 w-full border border-[var(--border)] bg-[var(--background)] px-3 py-2 text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]';
 
+/** The signed-in Site Admin's Cognito ID token, which the server verifies. */
+async function getIdToken(): Promise<string | null> {
+  try {
+    const { fetchAuthSession } = await import('aws-amplify/auth');
+    const session = await fetchAuthSession();
+    return session.tokens?.idToken?.toString() ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function AdminSection() {
   return (
     <RequireSiteAuth
@@ -99,7 +110,7 @@ function AdminWorkspace() {
     try {
       await action(storage);
       await refresh(storage);
-      await revalidateSiteContent();
+      await revalidateSiteContent(await getIdToken());
       setStatus(successMessage);
     } catch {
       setError(failureMessage);
