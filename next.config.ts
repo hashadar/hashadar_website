@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { readSiteContentImagePatterns } from "./src/lib/site-content-image-patterns";
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -52,16 +53,10 @@ const nextConfig: NextConfig = {
     imageSizes: [16, 32, 48, 64, 96, 128, 256, 384],
     qualities: [75, 85, 90, 100],
     minimumCacheTTL: 31536000,
-    remotePatterns: [
-      {
-        protocol: 'https',
-        hostname: '**.amazonaws.com',
-      },
-      {
-        protocol: 'https',
-        hostname: '**.cloudfront.net',
-      },
-    ],
+    // Only this deployment's siteContent bucket (from amplify_outputs.json), never a
+    // wildcard host: otherwise /_next/image is an open proxy on SSR compute. Empty
+    // when outputs are absent (CI), so remote optimisation fails closed.
+    remotePatterns: readSiteContentImagePatterns(),
   },
   compress: true,
   poweredByHeader: false,

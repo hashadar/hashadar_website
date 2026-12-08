@@ -1,4 +1,5 @@
-import matter from 'gray-matter';
+import matterParse from 'gray-matter';
+import { load as loadYaml } from 'js-yaml';
 import type { BlogPost, BlogPostFrontmatter } from '@/data/types';
 import { processMarkdown } from '@/lib/blog-markdown';
 import { BLOG_FALLBACK_IMAGE } from '@/lib/blog-presentation';
@@ -52,6 +53,16 @@ async function resolveHeroUrl(
   } catch {
     return BLOG_FALLBACK_IMAGE;
   }
+}
+
+/**
+ * gray-matter bundles js-yaml 3 (known advisories, no backport). Parse the YAML
+ * with js-yaml 4 instead; `overrides` in package.json keeps one copy installed.
+ */
+function matter(markdown: string) {
+  return matterParse(markdown, {
+    engines: { yaml: (source: string) => loadYaml(source) as object },
+  });
 }
 
 function entryToFrontmatter(
