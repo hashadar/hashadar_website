@@ -7,12 +7,13 @@ describe('next.config image optimisation', () => {
     expect(nextConfig.images?.formats).toEqual(
       expect.arrayContaining(['image/webp', 'image/avif']),
     );
-    expect(nextConfig.images?.remotePatterns).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({ hostname: '**.amazonaws.com' }),
-        expect.objectContaining({ hostname: '**.cloudfront.net' }),
-      ]),
-    );
+  });
+
+  it('never allows a wildcard remote image host', () => {
+    for (const pattern of nextConfig.images?.remotePatterns ?? []) {
+      const hostname = 'hostname' in pattern ? pattern.hostname : '';
+      expect(hostname).not.toContain('*');
+    }
   });
 });
 

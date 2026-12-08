@@ -61,7 +61,7 @@ At runtime, Refresh tries the **branch** path first (when `AWS_BRANCH` is set), 
 
 Default Amplify secret name (documented in `.env.example`, not a credential): `wmw.google-service-account`.
 
-Refresh pulls Sheets through a **Server Action** (`pullWmwWorkbookTabs`) so the private key never enters the browser.
+Refresh pulls Sheets through a **Server Action** (`pullWmwWorkbookTabs`) so the private key never enters the browser. Server Actions are public POST endpoints, so the browser sends the signed-in Site Admin's Cognito ID token and the action verifies it (`src/lib/site-admin.ts`) before it resolves credentials or calls Sheets; any other caller is refused.
 
 **Credential resolution (server):**
 

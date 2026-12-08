@@ -73,6 +73,8 @@ export function AdminSignOutButton({ label = 'Sign out' }: AdminSignOutButtonPro
       onClick={() => {
         void (async () => {
           await signOut();
+          // Deliberate full reload: drops all client state after sign-out.
+          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
           window.location.assign('/');
         })();
       }}

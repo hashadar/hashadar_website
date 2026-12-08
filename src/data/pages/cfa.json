@@ -624,7 +624,14 @@
     "partOfLabel": "Part {part} of {count}",
     "skipLabel": "Skip this one",
     "savedLabel": "Saved. Ready for the next capture.",
-    "warningsLabel": "Check before saving"
+    "warningsLabel": "Check before saving",
+    "addPartHeading": "Add part",
+    "addPartDescription": "New parts join this question after part {last}. Module, Reading and Source come from it. If the new screenshots don’t show the shared scenario, it is copied from the earlier part.",
+    "addPartTargetLabel": "Adding to",
+    "addPartNotFoundLabel": "That question is no longer in your bank.",
+    "partOfGroupLabel": "Part {part} of {count}",
+    "partRelabelledNote": "Part {wanted} is already taken in this question, so this is saved as part {part}. You can relabel it on the question page.",
+    "backToQuestionLabel": "Back to the question"
   },
   "form": {
     "stemLabel": "Question",
@@ -751,7 +758,12 @@
     "countLabel": "{count} questions",
     "emptyLabel": "No questions match.",
     "importLinkLabel": "Paste JSON",
-    "deckBadgeLabel": "Deck box {box}"
+    "deckBadgeLabel": "Deck box {box}",
+    "countWithPartsLabel": "{count} questions ({parts} parts)",
+    "partsBadgeLabel": "{count} parts",
+    "partChipLabel": "Part {part}",
+    "partMatchedLabel": "matches",
+    "groupDeckBadgeLabel": "{count} in deck"
   },
   "questionDetail": {
     "heading": "Question",
@@ -788,6 +800,16 @@
     "modePracticeLabel": "practice",
     "modeTimedLabel": "timed",
     "modeMistakesLabel": "mistakes deck",
-    "modeRecentLabel": "just added"
+    "modeRecentLabel": "just added",
+    "addPartLabel": "Add part",
+    "moveUpLabel": "Move part {part} up",
+    "moveDownLabel": "Move part {part} down",
+    "partLabelInputLabel": "Label for part {part}",
+    "savePartLabelLabel": "Save label",
+    "partLabelTakenLabel": "Another part already uses that label.",
+    "detachLabel": "Detach",
+    "detachAriaLabel": "Detach part {part} from this question",
+    "detachLastNote": "Detaching leaves one part, so both become standalone questions.",
+    "groupEditErrorLabel": "Could not update the parts. Try again."
   }
 }

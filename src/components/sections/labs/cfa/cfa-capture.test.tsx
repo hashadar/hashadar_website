@@ -6,6 +6,13 @@ import { createTestLab, renderWithLab } from '@/components/sections/labs/cfa/cfa
 import { cfa } from '@/data';
 import { parseExtractionOutput } from '@/lib/cfa/extraction';
 import { CAPTURE_DEFAULTS_STORAGE_KEY } from '@/lib/cfa/capture';
+import { fill } from '@/lib/cfa/format';
+import { makeGroup, makeQuestion } from '@/test/fixtures/cfa';
+
+const push = vi.fn();
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push }),
+}));
 
 vi.mock('@/lib/cfa/prepare-screenshot', () => ({
   prepareScreenshot: vi.fn(async (file: File) => ({
@@ -196,5 +203,137 @@ describe('CfaCapture', () => {
 
     await user.click(screen.getByRole('button', { name: cfa.capture.discardLabel }));
     await waitFor(() => expect(screenshots.objects.size).toBe(0));
+  });
+
+  describe('Add part', () => {
+    const targetModule = cfa.syllabus.modules[3];
+    const targetReading = targetModule.readings[targetModule.readings.length - 1];
+
+    function extractionWith(part: string | null) {
+      return parseExtractionOutput({
+        questions: [
+          {
+            stem: 'Placeholder scenario.\n\nPlaceholder new part?',
+            options: { A: 'One', B: 'Two', C: 'Three' },
+            answer: 'A',
+            explanation: null,
+            calculator: null,
+            part,
+          },
+        ],
+      });
+    }
+
+    async function uploadAndExtract(user: ReturnType<typeof userEvent.setup>) {
+      await user.upload(
+        await screen.findByLabelText(cfa.capture.addScreenshotsLabel, { selector: 'input' }),
+        new File(['png'], 'part.png', { type: 'image/png' }),
+      );
+      await user.click(screen.getByRole('button', { name: cfa.capture.extractLabel }));
+    }
+
+    async function confirmAndSave(user: ReturnType<typeof userEvent.setup>) {
+      await user.click(await screen.findByRole('checkbox', { name: /correct answer is A/ }));
+      await user.click(screen.getByRole('button', { name: cfa.form.saveLabel }));
+    }
+
+    it('promotes a standalone Question to part (a) and saves the new part after it', async () => {
+      const user = userEvent.setup();
+      push.mockClear();
+      const target = makeQuestion({
+        module: targetModule.id,
+        reading: targetReading.id,
+        source: 'Placeholder book',
+        stem: 'Placeholder scenario.\n\nPlaceholder first part?',
+      });
+      const extract = vi.fn(async () => extractionWith(null));
+      const { lab, store } = createTestLab({ questions: [target] }, { extract });
+      renderWithLab(<CfaCapture addToQuestionId={target.id} />, lab);
+
+      expect(await screen.findByRole('heading', { name: cfa.capture.addPartHeading })).toBeInTheDocument();
+      expect(screen.getByText(cfa.capture.addPartTargetLabel)).toBeInTheDocument();
+      expect(screen.getByLabelText(cfa.capture.moduleLabel)).toHaveValue(targetModule.id);
+      expect(screen.getByLabelText(cfa.capture.readingLabel)).toHaveValue(targetReading.id);
+      expect(screen.getByLabelText(cfa.capture.sourceLabel)).toHaveValue('Placeholder book');
+
+      await uploadAndExtract(user);
+      expect(extract).toHaveBeenCalledWith(
+        expect.objectContaining({ earlierParts: { labels: ['a'], stem: target.stem } }),
+      );
+      expect(await screen.findByText(fill(cfa.capture.partOfGroupLabel, { part: 'b', count: 2 }))).toBeInTheDocument();
+      // The target shares the scenario but is not flagged as a near-duplicate.
+      expect(screen.queryByText(cfa.form.duplicateHeading)).not.toBeInTheDocument();
+      await confirmAndSave(user);
+
+      await waitFor(() => expect(push).toHaveBeenCalledWith(`/labs/cfa/questions/${target.id}`));
+      const saved = await store.listQuestions();
+      const promoted = saved.find((item) => item.id === target.id);
+      const added = saved.find((item) => item.id !== target.id);
+      expect(promoted).toMatchObject({
+        stem: target.stem,
+        source: 'Placeholder book',
+        groupId: expect.stringMatching(/^group-/),
+        groupOrder: 0,
+        groupPart: 'a',
+      });
+      expect(added).toMatchObject({
+        module: targetModule.id,
+        reading: targetReading.id,
+        groupId: promoted?.groupId,
+        groupOrder: 1,
+        groupPart: 'b',
+      });
+      // Remembered Capture defaults are left alone.
+      expect(window.localStorage.getItem(CAPTURE_DEFAULTS_STORAGE_KEY)).toBeNull();
+    });
+
+    it('appends to an existing group and relabels a part letter that is taken', async () => {
+      const user = userEvent.setup();
+      const [a, b] = makeGroup(2, { module: targetModule.id, reading: targetReading.id });
+      const extract = vi.fn(async () => extractionWith('b'));
+      const { lab, store } = createTestLab({ questions: [b, a] }, { extract });
+      renderWithLab(<CfaCapture addToQuestionId={b.id} />, lab);
+
+      await uploadAndExtract(user);
+      expect(extract).toHaveBeenCalledWith(
+        expect.objectContaining({ earlierParts: { labels: ['a', 'b'], stem: a.stem } }),
+      );
+      expect(
+        await screen.findByText(fill(cfa.capture.partRelabelledNote, { wanted: 'b', part: 'c' })),
+      ).toBeInTheDocument();
+      expect(screen.getByText(fill(cfa.capture.partOfGroupLabel, { part: 'c', count: 3 }))).toBeInTheDocument();
+      await confirmAndSave(user);
+
+      await waitFor(async () => expect(await store.listQuestions()).toHaveLength(3));
+      const saved = await store.listQuestions();
+      expect(saved.find((item) => item.id === a.id)).toEqual(a);
+      expect(saved.find((item) => item.id === b.id)).toEqual(b);
+      expect(saved.find((item) => item.id !== a.id && item.id !== b.id)).toMatchObject({
+        groupId: a.groupId,
+        groupOrder: 2,
+        groupPart: 'c',
+      });
+    });
+
+    it('leaves a standalone target unchanged when the new part is discarded', async () => {
+      const user = userEvent.setup();
+      const target = makeQuestion({ module: targetModule.id, reading: targetReading.id });
+      const extract = vi.fn(async () => extractionWith(null));
+      const { lab, store, screenshots } = createTestLab({ questions: [target] }, { extract });
+      renderWithLab(<CfaCapture addToQuestionId={target.id} />, lab);
+
+      await uploadAndExtract(user);
+      await screen.findByText(fill(cfa.capture.partOfGroupLabel, { part: 'b', count: 2 }));
+      await user.click(screen.getByRole('button', { name: cfa.common.cancelLabel }));
+
+      await waitFor(() => expect(screenshots.objects.size).toBe(0));
+      expect(await store.listQuestions()).toEqual([target]);
+    });
+
+    it('says so when the target Question is gone', async () => {
+      const { lab } = createTestLab({ questions: [] });
+      renderWithLab(<CfaCapture addToQuestionId="q-missing" />, lab);
+      expect(await screen.findByText(cfa.capture.addPartNotFoundLabel)).toBeInTheDocument();
+    });
   });
 });

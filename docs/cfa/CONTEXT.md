@@ -29,11 +29,11 @@ One multiple-choice item with a stem, exactly three options (A, B, C), a confirm
 _Avoid_: item, card, problem, storing question text anywhere but Amplify Data
 
 **Capture**:
-Turning one or more screenshots of a practice question from the Site Admin’s study materials into a Question: choose Module and Reading (the last choice is the default), upload or paste the screenshots, run Extraction, review, confirm the answer, save. Several screenshots are one Question unless they clearly hold separate Questions or lettered parts. When Extraction returns more than one, the Questions saved from that Capture form one Question group; parts the Site Admin skips are not saved.
+Turning one or more screenshots of a practice question from the Site Admin’s study materials into a Question: choose Module and Reading (the last choice is the default), upload or paste the screenshots, run Extraction, review, confirm the answer, save. Several screenshots are one Question unless they clearly hold separate Questions or lettered parts. When Extraction returns more than one, the Questions saved from that Capture form one Question group; parts the Site Admin skips are not saved. **Add part** (from a Question page) runs a Capture that extends that Question: Module, Reading and Source come from it, and every Question saved joins its group after the last part.
 _Avoid_: import (that is Paste JSON), scan, upload (only one step of a Capture)
 
 **Question group**:
-The parts of one multi-part practice question: one shared scenario or exhibit with lettered parts (1a, 1b, 1c), each with its own A/B/C options. Every part is a full Question whose stem repeats the shared scenario and exhibits, so it stands on its own. Parts share a group id and keep their extraction (or paste) order. Practice and Timed Sets keep a group’s parts together and in order; the Mistakes deck serves only the parts that are due. Deleting a part leaves the other parts, and the group, in place. Existing standalone Questions are not merged into groups.
+The parts of one multi-part practice question: one shared scenario or exhibit with lettered parts (1a, 1b, 1c), each with its own A/B/C options. Every part is a full Question whose stem repeats the shared scenario and exhibits, so it stands on its own. Parts share a group id and keep their extraction (or paste) order. Practice and Timed Sets keep a group’s parts together and in order; the Mistakes deck serves only the parts that are due. Deleting a part leaves the other parts, and the group, in place. A saved Question can gain parts through Add part: a standalone Question becomes part (a) of a new group, keeping its id and history, and new parts take the next free letter. Parts can be reordered, relabelled (labels are unique within a group) or detached from the Question page; detaching leaves a group of one standalone too. Two Questions saved separately are not merged into a group. On the Questions tab a group is one row, shown when any part matches the filters.
 _Avoid_: case, vignette, set (that is a sitting), linking Questions that do not share a scenario
 
 **Part**:
@@ -41,7 +41,7 @@ One Question in a Question group, labelled by its letter (“a”) and shown as 
 _Avoid_: sub-question, item
 
 **Extraction**:
-The vision-model step of a Capture that reads the screenshots and returns structured JSON: stem, options A/B/C, the answer only if it is visible, the explanation only if it is visible, calculator keystrokes only if shown, and the part label of each part of a multi-part question. Runs in the `cfa-assist` function on Claude Sonnet 4.6 through Bedrock; the output is always reviewed before saving.
+The vision-model step of a Capture that reads the screenshots and returns structured JSON: stem, options A/B/C, the answer only if it is visible, the explanation only if it is visible, calculator keystrokes only if shown, and the part label of each part of a multi-part question. For Add part it also gets the group’s first part’s stem as context, so new parts repeat the shared scenario when the new screenshots do not show it. Runs in the `cfa-assist` function on Claude Sonnet 4.6 through Bedrock; the output is always reviewed before saving.
 _Avoid_: OCR (it does more), parsing, trusting an extracted answer without confirmation
 
 **Answer confirmation**:

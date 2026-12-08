@@ -1369,9 +1369,12 @@ export function createJobOs(deps: JobOsDeps) {
       return a.applicationId.localeCompare(b.applicationId);
     });
 
-    return ranked.map(
-      ({ urgency: _urgency, activityAt: _activityAt, ...row }) => row,
-    );
+    return ranked.map((entry) => {
+      const { urgency, activityAt, ...row } = entry;
+      void urgency;
+      void activityAt;
+      return row;
+    });
   }
 
   async function getApplication(

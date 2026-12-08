@@ -19,6 +19,10 @@ There is **no** Actions CI on push to `develop` — that would duplicate the PR 
 
 Backend definitions live in `amplify/` (Cognito Site Admin auth, Job OS data/storage, and **Site Content** storage for Posts/Photos). Hosting deploys them via `npx ampx pipeline-deploy` in the `backend` phase of `amplify.yml` **when the backend changed**, then runs the frontend `preBuild` and `build`.
 
+### Function dependencies
+
+Amplify bundles each function with esbuild (`defineFunction` entry), resolving imports from the **root** `node_modules`, which `npm ci` installs from the root `package-lock.json` in the backend phase. Nothing runs `npm install` inside `amplify/functions/*`, so the per-function `package.json` files only document intent and the root lockfile is the one that pins versions. Both functions' imports (`@aws-sdk/client-bedrock-runtime`, `@aws-sdk/client-s3`) must therefore be root dependencies. Do not add per-function lockfiles. (Inferred from the build setup and not re-verified with a sandbox deploy; if bundling ever fails to resolve a package, add it to the root `package.json`.)
+
 ### Conditional backend deploy
 
 `scripts/amplify-backend-changed.ts` compares the current commit to its parent (deepening Amplify’s shallow clone when needed). A backend redeploy runs when:
@@ -69,7 +73,7 @@ If `nvm use 22` fails on the build image (version not installed), add a line bef
 ## Dependency updates
 
 - **Dependabot**: `.github/dependabot.yml` opens weekly npm PRs (grouped production patches and Amplify-related packages) and monthly GitHub Actions PRs, targeting **`develop`**.
-- **CI audit gate**: `npm audit --omit=dev --audit-level=critical` fails the quality job on production criticals.
+- **CI audit gate**: `npm audit --omit=dev --audit-level=high` fails the quality job on production highs and criticals. `package.json` `overrides` pin `katex` to the root copy and `gray-matter`'s `js-yaml` to v4 (blog frontmatter parses via `src/lib/site-content/blog.ts`).
 - Photos use Next.js image optimisation (`/_next/image`) with a direct `sharp` dependency (`>= 0.35.x`). Amplify Hosting compute serves the optimisation path; do not set `images.unoptimized: true` unless intentionally bypassing it.
 - **Amplify OpenTelemetry `npm ls` warnings:** Nested `@aws-amplify/data-construct` / `graphql-api-construct` trees still report `invalid` peer ranges for `@opentelemetry/core` (mixed `2.0.0` / `2.8.0` / `2.9.0`). Root `overrides` did not unify that tree and were removed; install, typecheck, and `ampx` still succeed. Treat remaining `npm ls` noise as an upstream Amplify limitation until those packages align their OTEL peers.
 

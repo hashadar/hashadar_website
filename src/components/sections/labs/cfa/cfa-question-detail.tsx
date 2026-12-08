@@ -12,6 +12,7 @@ import { CfaScreenshot } from '@/components/sections/labs/cfa/cfa-screenshot';
 import {
   cfaCardClassName,
   cfaErrorClassName,
+  cfaFieldClassName,
   cfaLinkClassName,
   cfaMutedClassName,
   cfaPrimaryButtonClassName,
@@ -19,7 +20,15 @@ import {
 } from '@/components/sections/labs/cfa/cfa-ui';
 import { cfa } from '@/data';
 import { fill, formatDate, formatDateTime, stemPreview } from '@/lib/cfa/format';
-import { questionGroup } from '@/lib/cfa/groups';
+import {
+  detachPart,
+  movePart,
+  partLetter,
+  questionGroup,
+  relabelPart,
+  withGroupFields,
+  type GroupChange,
+} from '@/lib/cfa/groups';
 import { questionToDraft } from '@/lib/cfa/question';
 import { moduleName, readingName } from '@/lib/cfa/syllabus';
 import type { CfaAttemptMode, CfaQuestion, CfaQuestionInput } from '@/lib/cfa/types';
@@ -148,7 +157,13 @@ function DetailBody({ questionId }: { questionId: string }) {
         heading={copy.heading}
         description={`${moduleName(syllabus, question.module)} · ${readingName(syllabus, question.module, question.reading)}`}
         actions={
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
+            <Link
+              href={`/labs/cfa/capture?addTo=${encodeURIComponent(question.id)}`}
+              className={cfaSecondaryButtonClassName}
+            >
+              {copy.addPartLabel}
+            </Link>
             <button type="button" className={cfaSecondaryButtonClassName} onClick={() => setEditing(true)}>
               {copy.editLabel}
             </button>
@@ -191,30 +206,7 @@ function DetailBody({ questionId }: { questionId: string }) {
 
       {parts.length > 1 ? (
         <Section title={copy.partsHeading}>
-          <ol className="space-y-2">
-            {parts.map((part, index) => {
-              const label = fill(copy.partLabel, { part: part.groupPart ?? String(index + 1) });
-              const current = part.id === question.id;
-              return (
-                <li
-                  key={part.id}
-                  className={cn(cfaCardClassName, 'p-3', current && 'border-[var(--primary)]')}
-                  aria-current={current ? 'page' : undefined}
-                >
-                  <p className="font-body text-sm font-medium">
-                    {current ? (
-                      `${label} · ${copy.thisPartLabel}`
-                    ) : (
-                      <Link href={`/labs/cfa/questions/${part.id}`} className={cfaLinkClassName}>
-                        {label}
-                      </Link>
-                    )}
-                  </p>
-                  <p className={cfaMutedClassName}>{stemPreview(part.stem)}</p>
-                </li>
-              );
-            })}
-          </ol>
+          <GroupParts parts={parts} currentId={question.id} />
         </Section>
       ) : null}
 
@@ -284,6 +276,154 @@ function DetailBody({ questionId }: { questionId: string }) {
           </ul>
         )}
       </Section>
+    </div>
+  );
+}
+
+/**
+ * The Parts section: every part in order, with Move up / Move down, an
+ * editable label and Detach. Only group fields change; Attempts, Flags,
+ * review state and screenshots stay with each part.
+ */
+function GroupParts({ parts, currentId }: { parts: CfaQuestion[]; currentId: string }) {
+  const copy = cfa.questionDetail;
+  const { lab, updateBank } = useCfa();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [labels, setLabels] = useState<Record<string, string>>({});
+  const [labelError, setLabelError] = useState<string | null>(null);
+
+  async function apply(changes: GroupChange[]) {
+    if (!lab || changes.length === 0) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const updated: CfaQuestion[] = [];
+      for (const change of changes) {
+        updated.push(
+          await lab.service.updateQuestion(
+            change.question.id,
+            withGroupFields(change.question, change.fields),
+          ),
+        );
+      }
+      const byId = new Map(updated.map((item) => [item.id, item]));
+      updateBank((current) => ({
+        ...current,
+        questions: current.questions.map((item) => byId.get(item.id) ?? item),
+      }));
+    } catch {
+      setError(copy.groupEditErrorLabel);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveLabel(part: CfaQuestion) {
+    const result = relabelPart(parts, part.id, labels[part.id] ?? '');
+    if (!result.ok) {
+      setLabelError(part.id);
+      return;
+    }
+    setLabelError(null);
+    await apply(result.changes);
+    setLabels((current) => {
+      const next = { ...current };
+      delete next[part.id];
+      return next;
+    });
+  }
+
+  return (
+    <div className="space-y-2">
+      {error ? <p className={cfaErrorClassName}>{error}</p> : null}
+      {parts.length === 2 ? <p className={cfaMutedClassName}>{copy.detachLastNote}</p> : null}
+      <ol className="space-y-2">
+        {parts.map((part, index) => {
+          const letter = part.groupPart ?? partLetter(index);
+          const label = fill(copy.partLabel, { part: letter });
+          const current = part.id === currentId;
+          const draftLabel = labels[part.id] ?? letter;
+          return (
+            <li
+              key={part.id}
+              className={cn(cfaCardClassName, 'space-y-2 p-3', current && 'border-[var(--primary)]')}
+              aria-current={current ? 'page' : undefined}
+            >
+              <p className="font-body text-sm font-medium">
+                {current ? (
+                  `${label} · ${copy.thisPartLabel}`
+                ) : (
+                  <Link href={`/labs/cfa/questions/${part.id}`} className={cfaLinkClassName}>
+                    {label}
+                  </Link>
+                )}
+              </p>
+              <p className={cfaMutedClassName}>{stemPreview(part.stem)}</p>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  className={cfaSecondaryButtonClassName}
+                  disabled={busy || index === 0}
+                  aria-label={fill(copy.moveUpLabel, { part: letter })}
+                  onClick={() => void apply(movePart(parts, part.id, -1))}
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  className={cfaSecondaryButtonClassName}
+                  disabled={busy || index === parts.length - 1}
+                  aria-label={fill(copy.moveDownLabel, { part: letter })}
+                  onClick={() => void apply(movePart(parts, part.id, 1))}
+                >
+                  ↓
+                </button>
+                <form
+                  className="flex items-center gap-2"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void saveLabel(part);
+                  }}
+                >
+                  <input
+                    className={cn(cfaFieldClassName, 'mt-0 w-16')}
+                    value={draftLabel}
+                    maxLength={8}
+                    disabled={busy}
+                    aria-label={fill(copy.partLabelInputLabel, { part: letter })}
+                    aria-invalid={labelError === part.id || undefined}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      setLabelError(null);
+                      setLabels((all) => ({ ...all, [part.id]: value }));
+                    }}
+                  />
+                  {draftLabel.trim().toLowerCase() !== letter ? (
+                    <button type="submit" className={cfaSecondaryButtonClassName} disabled={busy}>
+                      {copy.savePartLabelLabel}
+                    </button>
+                  ) : null}
+                </form>
+                <button
+                  type="button"
+                  className={cfaSecondaryButtonClassName}
+                  disabled={busy}
+                  aria-label={fill(copy.detachAriaLabel, { part: letter })}
+                  onClick={() => void apply(detachPart(parts, part.id))}
+                >
+                  {copy.detachLabel}
+                </button>
+              </div>
+              {labelError === part.id ? (
+                <p className={cfaErrorClassName} role="alert">
+                  {copy.partLabelTakenLabel}
+                </p>
+              ) : null}
+            </li>
+          );
+        })}
+      </ol>
     </div>
   );
 }

@@ -85,10 +85,13 @@ export function WmwNav({ accounts: accountsProp }: WmwNavProps = {}) {
     };
   }, [accountsProp, pathname]);
 
-  const groups =
-    accountsProp !== undefined
-      ? (accountsProp ?? { active: [], inactive: [] })
-      : fetched;
+  const groups = useMemo(
+    () =>
+      accountsProp !== undefined
+        ? (accountsProp ?? { active: [], inactive: [] })
+        : fetched,
+    [accountsProp, fetched],
+  );
 
   const mobileOptions = useMemo(() => {
     const active = groups?.active ?? [];
