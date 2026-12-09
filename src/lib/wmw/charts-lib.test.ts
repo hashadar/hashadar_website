@@ -177,3 +177,43 @@ describe('coverTicks', () => {
     }
   });
 });
+
+import { buildWmwFlows, buildWmwHeatmap, buildWmwHoldingSeries } from '@/lib/wmw/analysis';
+
+describe('analysis views', () => {
+  const snapshot = buildChartsSnapshot();
+
+  it('flows add up to the net worth change over the window', () => {
+    const flows = buildWmwFlows(snapshot, 12)!;
+    const nw = computeNetWorth(snapshot).months;
+    expect(flows.from).toBe('2026-01');
+    expect(flows.to).toBe('2026-06');
+    expect(flows.netChange).toBeCloseTo(nw[5]!.total - nw[0]!.total, 6);
+    const drawn = flows.links.reduce((s, l) => s + l.value, 0);
+    const dragged = flows.drags.reduce((s, d) => s + d.value, 0);
+    expect(drawn + dragged).toBeCloseTo(flows.netChange, 6);
+    // Car depreciation is a drag; the car loan paydown is drawn.
+    expect(flows.drags.some((d) => d.holdingName === 'CAR' && d.driver === 'revaluation')).toBe(true);
+    expect(flows.links.some((l) => l.driver === 'debt' && l.holdingName === 'CAR')).toBe(true);
+    expect(buildWmwFlows(snapshot, 12, '2026-01')).toBeNull();
+  });
+
+  it('heatmap rows sum to the same net change as the flows', () => {
+    const map = buildWmwHeatmap(snapshot, 12)!;
+    expect(map.months).toHaveLength(5);
+    const flows = buildWmwFlows(snapshot, 12)!;
+    expect(map.netTotal).toBeCloseTo(flows.netChange, 6);
+    for (const row of map.rows) {
+      expect(row.cells.reduce((a, b) => a + b, 0)).toBeCloseTo(row.total, 6);
+    }
+    expect(map.maxAbs).toBeGreaterThan(0);
+  });
+
+  it('series cover each holding and the total', () => {
+    const { holdings, total } = buildWmwHoldingSeries(snapshot, 36);
+    expect(holdings.map((h) => h.id).sort()).toEqual(['BROKER', 'CAR', 'CASH', 'COIN', 'HOME']);
+    const sum = holdings.reduce((s, h) => s + h.latest, 0);
+    expect(total!.latest).toBeCloseTo(sum, 6);
+    expect(total!.change12m).toBeNull(); // only six months of history
+  });
+});

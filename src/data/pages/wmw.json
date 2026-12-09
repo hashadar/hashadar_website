@@ -20,6 +20,11 @@
           "id": "overview",
           "label": "Overview",
           "href": "/labs/wmw"
+        },
+        {
+          "id": "analysis",
+          "label": "Analysis",
+          "href": "/labs/wmw/analysis"
         }
       ],
       "searchLabel": "Filter Accounts",
@@ -264,5 +269,26 @@
       "milestoneLtv": "Loan to value fell below {pct}",
       "rawHeading": "Raw balances by account"
     }
+  },
+  "analysis": {
+    "heading": "Analysis",
+    "description": "What drove the last year, month by month, and every holding at a glance.",
+    "empty": "Not enough history for analysis yet.",
+    "flowsHeading": "Where the last 12 months came from: {amount}",
+    "flowsDescription": "{from} to {to}. Left is the driver, right is the holding it landed in. Ribbon width is £.",
+    "flowsAria": "Flow of drivers into holdings, net change {amount}",
+    "dragNote": "Not drawn (falls can't be shown as flows): {items}.",
+    "tableDriver": "Driver",
+    "tableHolding": "Holding",
+    "tableValue": "Amount",
+    "heatmapHeading": "Monthly change by holding",
+    "heatmapDescription": "£ change per month. Green is a gain, red a loss; deeper means bigger. Read across for a holding, down for a month.",
+    "heatmapAria": "Monthly change by holding",
+    "heatmapTotal": "Total",
+    "heatmapNet": "Net worth change",
+    "multiplesHeading": "Every holding at a glance",
+    "multiplesDescription": "Three years. Each line has its own scale, so shape is comparable even when sizes are not.",
+    "multiplesChangeSuffix": "12M",
+    "totalName": "Total net worth"
   }
 }
