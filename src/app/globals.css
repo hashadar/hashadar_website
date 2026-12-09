@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Amplify keeps the npm cache in ./.npm; never scan it for class names. */
+@source not "../../.npm";
 @import "../styles/blog-content.css";
 @import "@fontsource/zalando-sans-expanded/400.css";
 @import "@fontsource/zalando-sans-expanded/500.css";
