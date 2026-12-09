@@ -203,7 +203,12 @@ describe('WmwOverview', () => {
     const snapshot = buildSampleSnapshot({
       categories: [
         ...base.categories,
-        { categoryId: 'CAT_PROPERTY', type: 'Asset', class: 'Property', sign: 1 },
+        {
+          categoryId: 'CAT_PROPERTY',
+          type: 'Asset',
+          class: 'Property',
+          sign: 1,
+        },
         {
           categoryId: 'CAT_MORTGAGE',
           type: 'Liability',
@@ -232,8 +237,20 @@ describe('WmwOverview', () => {
       ],
       balances: [
         ...base.balances,
-        { date: '2026-03-10', accountId: 'HOME', balance: 400_000, units: null, mileage: null },
-        { date: '2026-03-10', accountId: 'MORT', balance: 350_000, units: null, mileage: null },
+        {
+          date: '2026-03-10',
+          accountId: 'HOME',
+          balance: 400_000,
+          units: null,
+          mileage: null,
+        },
+        {
+          date: '2026-03-10',
+          accountId: 'MORT',
+          balance: 350_000,
+          units: null,
+          mileage: null,
+        },
       ],
     });
     render(
@@ -260,7 +277,13 @@ describe('WmwOverview', () => {
 
     function workbookWithApril() {
       const raw = createSampleWorkbookRaw();
-      raw.fact_Balances.push([sheetsSerial(2026, 4, 30), 'ACC_ISA', 11_000, '', '']);
+      raw.fact_Balances.push([
+        sheetsSerial(2026, 4, 30),
+        'ACC_ISA',
+        11_000,
+        '',
+        '',
+      ]);
       return createFixtureWorkbookSource(raw);
     }
 
@@ -272,7 +295,9 @@ describe('WmwOverview', () => {
         />,
       );
 
-      const slicer = await screen.findByLabelText(wmw.overview.monthSlicerLabel);
+      const slicer = await screen.findByLabelText(
+        wmw.overview.monthSlicerLabel,
+      );
       expect(slicer).toHaveValue('2026-03');
 
       await user.click(
@@ -280,9 +305,9 @@ describe('WmwOverview', () => {
       );
 
       await waitFor(() =>
-        expect(screen.getByLabelText(wmw.overview.monthSlicerLabel)).toHaveValue(
-          '2026-04',
-        ),
+        expect(
+          screen.getByLabelText(wmw.overview.monthSlicerLabel),
+        ).toHaveValue('2026-04'),
       );
     });
 
@@ -309,7 +334,9 @@ describe('WmwOverview', () => {
         />,
       );
 
-      const slicer = await screen.findByLabelText(wmw.overview.monthSlicerLabel);
+      const slicer = await screen.findByLabelText(
+        wmw.overview.monthSlicerLabel,
+      );
       await user.selectOptions(slicer, '2024-02');
       await user.click(
         screen.getByRole('button', { name: wmw.overview.refreshLabel }),
@@ -438,7 +465,9 @@ describe('WmwOverview', () => {
     expect(
       await screen.findByText(`${wmw.overview.warningsLabel} (1)`),
     ).toBeInTheDocument();
-    expect(screen.getByText(wmw.overview.warningsDescription)).toBeInTheDocument();
+    expect(
+      screen.getByText(wmw.overview.warningsDescription),
+    ).toBeInTheDocument();
     expect(screen.getByText(warningMessage)).toBeInTheDocument();
   });
 
@@ -511,7 +540,13 @@ describe('WmwOverview', () => {
     const snapshot = buildSampleSnapshot({
       balances: [
         ...base.balances,
-        { date: '2024-02-01', accountId: 'IBKR_ISA', balance: 10_500, units: null, mileage: null },
+        {
+          date: '2024-02-01',
+          accountId: 'IBKR_ISA',
+          balance: 10_500,
+          units: null,
+          mileage: null,
+        },
       ],
     });
     const { unmount } = render(

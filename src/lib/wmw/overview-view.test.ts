@@ -83,9 +83,9 @@ describe('buildWmwOverviewView', () => {
       expect(byClass['Loans']).toBeUndefined();
 
       const latestMix = view.classHistory[view.classHistory.length - 1]!;
-      expect(latestMix.byClass.find((r) => r.class === 'Cars')?.contribution).toBe(
-        30_000,
-      );
+      expect(
+        latestMix.byClass.find((r) => r.class === 'Cars')?.contribution,
+      ).toBe(30_000);
       expect(latestMix.byClass.some((r) => r.class === 'Loans')).toBe(false);
     });
 
@@ -103,7 +103,9 @@ describe('buildWmwOverviewView', () => {
       const view = buildWmwOverviewView(buildSampleSnapshot(), {
         selectedMonth: '2026-02',
       });
-      const taycan = view.accountRows.find((r) => r.accountId === 'CAR_PORSCHE')!;
+      const taycan = view.accountRows.find(
+        (r) => r.accountId === 'CAR_PORSCHE',
+      )!;
       // Feb 78k - 48k = 30k; Jan 80k - 50k = 30k
       expect(taycan.contribution).toBe(30_000);
       expect(taycan.momDelta).toBe(0);
@@ -146,9 +148,9 @@ describe('buildWmwOverviewView', () => {
       expect(net.kpis).toEqual(gross.kpis);
       expect(net.history).toEqual(gross.history);
       expect(net.headline).toEqual(gross.headline);
-      expect(
-        net.classRows.reduce((sum, r) => sum + r.contribution, 0),
-      ).toBe(gross.classRows.reduce((sum, r) => sum + r.contribution, 0));
+      expect(net.classRows.reduce((sum, r) => sum + r.contribution, 0)).toBe(
+        gross.classRows.reduce((sum, r) => sum + r.contribution, 0),
+      );
     });
 
     it('does not match the loan name to anything but the loan row', () => {
@@ -173,7 +175,14 @@ describe('buildWmwMovers and sliceHistoryByPeriod', () => {
 
   it('splits changes into biggest gains and falls, skipping zero and missing', () => {
     const { up, down } = buildWmwMovers(
-      [row('a', 100), row('b', -50), row('c', 0), row('d', null), row('e', 300), row('f', -400)],
+      [
+        row('a', 100),
+        row('b', -50),
+        row('c', 0),
+        row('d', null),
+        row('e', 300),
+        row('f', -400),
+      ],
       2,
     );
     expect(up.map((m) => m.accountId)).toEqual(['e', 'a']);
@@ -195,18 +204,54 @@ describe('property KPI', () => {
       buildSampleSnapshot({
         categories: [
           ...base.categories,
-          { categoryId: 'CAT_PROPERTY', type: 'Asset', class: 'Property', sign: 1 },
-          { categoryId: 'CAT_MORTGAGE', type: 'Liability', class: 'Property', sign: -1 },
+          {
+            categoryId: 'CAT_PROPERTY',
+            type: 'Asset',
+            class: 'Property',
+            sign: 1,
+          },
+          {
+            categoryId: 'CAT_MORTGAGE',
+            type: 'Liability',
+            class: 'Property',
+            sign: -1,
+          },
         ],
         accounts: [
           ...base.accounts,
-          { accountId: 'HOME', accountName: 'Home', platform: 'None', categoryId: 'CAT_PROPERTY', currency: 'GBP', pairId: 'PAIR_HOME' },
-          { accountId: 'MORT', accountName: 'Mortgage', platform: 'Bank', categoryId: 'CAT_MORTGAGE', currency: 'GBP', pairId: 'PAIR_HOME' },
+          {
+            accountId: 'HOME',
+            accountName: 'Home',
+            platform: 'None',
+            categoryId: 'CAT_PROPERTY',
+            currency: 'GBP',
+            pairId: 'PAIR_HOME',
+          },
+          {
+            accountId: 'MORT',
+            accountName: 'Mortgage',
+            platform: 'Bank',
+            categoryId: 'CAT_MORTGAGE',
+            currency: 'GBP',
+            pairId: 'PAIR_HOME',
+          },
         ],
         balances: [
           ...base.balances,
-          { date: '2026-03-10', accountId: 'HOME', balance: 400_000, units: null, mileage: null },
-          { date: '2026-03-10', accountId: 'MORT', balance: 350_000, units: null, mileage: null },
+          {
+            date: '2026-03-10',
+            accountId: 'HOME',
+            balance: 400_000,
+            units: null,
+            mileage: null,
+          },
+          {
+            date: '2026-03-10',
+            accountId: 'MORT',
+            balance: 350_000,
+            units: null,
+            mileage: null,
+          },
         ],
       }),
     );
@@ -214,10 +259,14 @@ describe('property KPI', () => {
     const propertyRow = view.accountRows.find((r) => r.accountId === 'HOME');
     expect(propertyRow?.class).toBe('Property');
     expect(propertyRow?.contribution).toBe(50_000);
-    expect(view.accountRows.find((r) => r.accountId === 'MORT')).toBeUndefined();
+    expect(
+      view.accountRows.find((r) => r.accountId === 'MORT'),
+    ).toBeUndefined();
   });
 
   it('has no property KPI when none is tracked', () => {
-    expect(buildWmwOverviewView(buildSampleSnapshot()).kpis?.property).toBeNull();
+    expect(
+      buildWmwOverviewView(buildSampleSnapshot()).kpis?.property,
+    ).toBeNull();
   });
 });

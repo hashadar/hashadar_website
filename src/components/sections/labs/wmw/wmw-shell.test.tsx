@@ -46,9 +46,7 @@ describe('WmwShell', () => {
       }),
     ).toHaveClass('text-2xl');
     expect(screen.queryByText('Secret WMW content')).not.toBeInTheDocument();
-    expect(
-      screen.getByRole('link', { name: wmw.signInLabel }),
-    ).toHaveAttribute(
+    expect(screen.getByRole('link', { name: wmw.signInLabel })).toHaveAttribute(
       'href',
       `/login?next=${encodeURIComponent('/labs/wmw')}`,
     );
@@ -94,7 +92,9 @@ describe('WmwNav', () => {
       />,
     );
 
-    expect(screen.getByText(wmw.shell.nav.accountsGroupLabel)).toBeInTheDocument();
+    expect(
+      screen.getByText(wmw.shell.nav.accountsGroupLabel),
+    ).toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: 'Porsche Taycan' }),
     ).toHaveAttribute('href', '/labs/wmw/accounts/CAR_PORSCHE');
@@ -108,9 +108,10 @@ describe('WmwNav', () => {
         name: new RegExp(wmw.shell.nav.inactiveAccountsGroupLabel),
       }),
     );
-    expect(
-      screen.getByRole('link', { name: 'Coinbase ETH' }),
-    ).toHaveAttribute('href', '/labs/wmw/accounts/CB_ETH');
+    expect(screen.getByRole('link', { name: 'Coinbase ETH' })).toHaveAttribute(
+      'href',
+      '/labs/wmw/accounts/CB_ETH',
+    );
   });
 
   it('filters Accounts with the search box when there are many', async () => {
@@ -143,7 +144,9 @@ describe('WmwNav', () => {
         }}
       />,
     );
-    const toggle = screen.getByRole('button', { name: wmw.shell.nav.mobileLabel });
+    const toggle = screen.getByRole('button', {
+      name: wmw.shell.nav.mobileLabel,
+    });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     await user.click(toggle);
     expect(toggle).toHaveAttribute('aria-expanded', 'true');

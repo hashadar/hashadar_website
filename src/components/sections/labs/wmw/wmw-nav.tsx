@@ -1,13 +1,13 @@
-"use client";
+'use client';
 
-import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { usePathname } from "next/navigation";
-import { useOptionalWmwData } from "@/components/sections/labs/wmw/wmw-provider";
-import { wmw } from "@/data";
-import { partitionAccountsByActivity } from "@/lib/wmw/account-activity";
-import { getDefaultWmw } from "@/lib/wmw-default";
-import { cn } from "@/lib/utils";
+import Link from 'next/link';
+import { useEffect, useMemo, useState } from 'react';
+import { usePathname } from 'next/navigation';
+import { useOptionalWmwData } from '@/components/sections/labs/wmw/wmw-provider';
+import { wmw } from '@/data';
+import { partitionAccountsByActivity } from '@/lib/wmw/account-activity';
+import { getDefaultWmw } from '@/lib/wmw-default';
+import { cn } from '@/lib/utils';
 
 export type WmwNavAccount = {
   accountId: string;
@@ -24,7 +24,7 @@ function accountHref(accountId: string): string {
 }
 
 function isOverviewPath(pathname: string): boolean {
-  return pathname === "/labs/wmw";
+  return pathname === '/labs/wmw';
 }
 
 function isAccountPath(pathname: string, accountId: string): boolean {
@@ -33,11 +33,11 @@ function isAccountPath(pathname: string, accountId: string): boolean {
 
 function linkClass(active: boolean, compact = false): string {
   return cn(
-    "block truncate rounded-md font-body transition-colors",
-    compact ? "px-2.5 py-1 text-xs" : "px-2.5 py-1.5 text-sm",
+    'block truncate rounded-md font-body transition-colors',
+    compact ? 'px-2.5 py-1 text-xs' : 'px-2.5 py-1.5 text-sm',
     active
-      ? "bg-[color-mix(in_oklab,var(--primary)_12%,transparent)] font-medium text-[var(--primary)] ring-1 ring-[color-mix(in_oklab,var(--primary)_25%,transparent)]"
-      : "text-[var(--mono-500)] hover:bg-[color-mix(in_oklab,var(--primary)_6%,transparent)] hover:text-[var(--foreground)]",
+      ? 'bg-[color-mix(in_oklab,var(--primary)_12%,transparent)] font-medium text-[var(--wmw-accent)] ring-1 ring-[color-mix(in_oklab,var(--primary)_25%,transparent)]'
+      : 'text-[var(--wmw-muted)] hover:bg-[color-mix(in_oklab,var(--primary)_6%,transparent)] hover:text-[var(--foreground)]',
   );
 }
 
@@ -54,7 +54,7 @@ export type WmwNavProps = {
   accounts?: WmwNavGroups | null;
 };
 
-function useNavGroups(accountsProp: WmwNavProps["accounts"]) {
+function useNavGroups(accountsProp: WmwNavProps['accounts']) {
   const shared = useOptionalWmwData();
   const [fetched, setFetched] = useState<WmwNavGroups | null>(null);
 
@@ -86,7 +86,7 @@ function useNavGroups(accountsProp: WmwNavProps["accounts"]) {
       return accountsProp ?? { active: [], inactive: [] };
     }
     if (shared) {
-      if (shared.status === "loading") return null;
+      if (shared.status === 'loading') return null;
       return shared.snapshot
         ? partitionAccountsByActivity(shared.snapshot)
         : { active: [], inactive: [] };
@@ -96,10 +96,10 @@ function useNavGroups(accountsProp: WmwNavProps["accounts"]) {
 }
 
 export function WmwNav({ accounts: accountsProp }: WmwNavProps = {}) {
-  const pathname = usePathname() || "/labs/wmw";
+  const pathname = usePathname() || '/labs/wmw';
   const { nav } = wmw.shell;
   const groups = useNavGroups(accountsProp);
-  const [query, setQuery] = useState("");
+  const [query, setQuery] = useState('');
   const [inactiveOpen, setInactiveOpen] = useState(false);
   // The sheet is open only for the path it was opened on, so navigating closes it.
   const [mobileOpenFor, setMobileOpenFor] = useState<string | null>(null);
@@ -121,7 +121,7 @@ export function WmwNav({ accounts: accountsProp }: WmwNavProps = {}) {
             <li key={account.accountId}>
               <Link
                 href={accountHref(account.accountId)}
-                aria-current={activeLink ? "page" : undefined}
+                aria-current={activeLink ? 'page' : undefined}
                 title={account.accountName}
                 className={linkClass(activeLink, true)}
               >
@@ -136,7 +136,7 @@ export function WmwNav({ accounts: accountsProp }: WmwNavProps = {}) {
 
   const search =
     totalAccounts > 6 ? (
-      <label className="mb-3 block font-body text-xs text-[var(--mono-500)]">
+      <label className="mb-3 block font-body text-xs text-[var(--wmw-muted)]">
         <span className="sr-only">{nav.searchLabel}</span>
         <input
           type="search"
@@ -152,15 +152,15 @@ export function WmwNav({ accounts: accountsProp }: WmwNavProps = {}) {
   const lists = (
     <>
       <div className="mt-4">
-        <p className="mb-1 px-2.5 font-body text-[0.7rem] font-medium uppercase tracking-[0.08em] text-[var(--mono-500)]">
+        <p className="mb-1 px-2.5 font-body text-[0.7rem] font-medium uppercase tracking-[0.08em] text-[var(--wmw-muted)]">
           {nav.accountsGroupLabel}
         </p>
         {groups === null ? (
-          <p className="px-2.5 font-body text-xs text-[var(--mono-500)]">
+          <p className="px-2.5 font-body text-xs text-[var(--wmw-muted)]">
             {wmw.overview.loadingLabel}
           </p>
         ) : active.length === 0 ? (
-          <p className="px-2.5 font-body text-xs text-[var(--mono-500)]">
+          <p className="px-2.5 font-body text-xs text-[var(--wmw-muted)]">
             {needle ? nav.noMatchLabel : nav.accountsEmptyLabel}
           </p>
         ) : (
@@ -176,10 +176,10 @@ export function WmwNav({ accounts: accountsProp }: WmwNavProps = {}) {
                 type="button"
                 aria-expanded={showInactive}
                 onClick={() => setInactiveOpen((open) => !open)}
-                className="mb-1 flex w-full items-center gap-1.5 px-2.5 text-left font-body text-[0.7rem] font-medium uppercase tracking-[0.08em] text-[var(--mono-500)] hover:text-[var(--foreground)]"
+                className="mb-1 flex w-full items-center gap-1.5 px-2.5 text-left font-body text-[0.7rem] font-medium uppercase tracking-[0.08em] text-[var(--wmw-muted)] hover:text-[var(--foreground)]"
               >
                 <span aria-hidden className="text-[0.55rem]">
-                  {showInactive ? "▼" : "▶"}
+                  {showInactive ? '▼' : '▶'}
                 </span>
                 {nav.inactiveAccountsGroupLabel} ({groups.inactive.length})
               </button>
@@ -195,14 +195,14 @@ export function WmwNav({ accounts: accountsProp }: WmwNavProps = {}) {
     <ul className="space-y-0.5">
       {nav.items.map((item) => {
         const activeItem =
-          item.href === "/labs/wmw"
+          item.href === '/labs/wmw'
             ? isOverviewPath(pathname)
             : pathname === item.href;
         return (
           <li key={item.id}>
             <Link
               href={item.href}
-              aria-current={activeItem ? "page" : undefined}
+              aria-current={activeItem ? 'page' : undefined}
               className={linkClass(activeItem)}
             >
               {item.label}
@@ -224,8 +224,8 @@ export function WmwNav({ accounts: accountsProp }: WmwNavProps = {}) {
           className="flex w-full items-center justify-between rounded-md border border-[var(--border)] px-3 py-2 font-body text-sm text-[var(--foreground)]"
         >
           <span>{nav.mobileLabel}</span>
-          <span aria-hidden className="text-xs text-[var(--mono-500)]">
-            {mobileOpen ? "▲" : "▼"}
+          <span aria-hidden className="text-xs text-[var(--wmw-muted)]">
+            {mobileOpen ? '▲' : '▼'}
           </span>
         </button>
         {mobileOpen ? (

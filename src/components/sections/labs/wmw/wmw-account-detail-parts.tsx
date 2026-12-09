@@ -1,19 +1,19 @@
-import Link from "next/link";
-import { Heading, Text } from "@/components/ui";
-import { wmw } from "@/data";
-import type { WmwAccountCashflowSummary } from "@/lib/wmw/account-detail-view";
+import Link from 'next/link';
+import { Heading, Text } from '@/components/ui';
+import { wmw } from '@/data';
+import type { WmwAccountCashflowSummary } from '@/lib/wmw/account-detail-view';
 import {
   formatAnnualisedRate,
   formatAsOf,
   formatGbp,
   formatIsoDate,
-} from "@/lib/wmw/format";
-import type { WmwAccount, WmwCategory } from "@/lib/wmw/types";
+} from '@/lib/wmw/format';
+import type { WmwAccount, WmwCategory } from '@/lib/wmw/types';
 
 const LABEL_CLASS =
-  "font-body text-[0.65rem] uppercase tracking-[0.08em] text-[var(--mono-500)]";
+  'font-body text-[0.65rem] uppercase tracking-[0.08em] text-[var(--wmw-muted)]';
 const VALUE_CLASS =
-  "mt-0.5 font-mono text-sm tabular-nums text-[var(--foreground)]";
+  'mt-0.5 font-mono text-sm tabular-nums text-[var(--foreground)]';
 
 export function formatSignedGbp(amount: number): string {
   const formatted = formatGbp(Math.abs(amount), true);
@@ -52,7 +52,7 @@ export function WmwAccountDetailHeader({
     <div className="space-y-2 border-b border-[var(--border)] pb-3">
       <nav
         aria-label="Breadcrumb"
-        className="font-body text-xs text-[var(--mono-500)]"
+        className="font-body text-xs text-[var(--wmw-muted)]"
       >
         <Link href="/labs/wmw" className="underline-offset-2 hover:underline">
           {nav.breadcrumbOverviewLabel}
@@ -69,8 +69,8 @@ export function WmwAccountDetailHeader({
           <Heading size="sm" as="h2">
             {name}
           </Heading>
-          <Text variant="muted" className="text-sm">
-            {wmw.overview.asOfLabel}:{" "}
+          <Text variant="muted" className="!text-[var(--wmw-muted)] text-sm">
+            {wmw.overview.asOfLabel}:{' '}
             <span className="tabular-nums">{formatAsOf(asOf)}</span>
           </Text>
         </div>
@@ -141,8 +141,8 @@ export function WmwAccountMetadata({
           <dd
             className={
               item.mono
-                ? "mt-0.5 truncate font-mono text-sm tabular-nums text-[var(--foreground)]"
-                : "mt-0.5 truncate font-body text-sm text-[var(--foreground)]"
+                ? 'mt-0.5 truncate font-mono text-sm tabular-nums text-[var(--foreground)]'
+                : 'mt-0.5 truncate font-body text-sm text-[var(--foreground)]'
             }
           >
             {item.value}
@@ -161,7 +161,7 @@ export function WmwCashflowSummary({
   const copy = wmw.accountDetail;
   if (summary.count === 0) {
     return (
-      <Text variant="muted" className="text-sm">
+      <Text variant="muted" className="!text-[var(--wmw-muted)] text-sm">
         {copy.cashflowsEmptyLabel}
       </Text>
     );
@@ -200,7 +200,7 @@ export function WmwCashflowSummary({
       <div>
         <dt className={LABEL_CLASS}>{copy.cashflowsLastLabel}</dt>
         <dd className={VALUE_CLASS}>
-          {summary.lastDate ? formatIsoDate(summary.lastDate) : "—"}
+          {summary.lastDate ? formatIsoDate(summary.lastDate) : '—'}
         </dd>
       </div>
     </dl>

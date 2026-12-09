@@ -135,10 +135,7 @@ function sumCategoryContribution(
   return total;
 }
 
-function buildMetric(
-  current: number,
-  priorTotal: number | null,
-): WmwKpiMetric {
+function buildMetric(current: number, priorTotal: number | null): WmwKpiMetric {
   if (priorTotal === null) {
     return { total: current, momDelta: null, momPct: null };
   }

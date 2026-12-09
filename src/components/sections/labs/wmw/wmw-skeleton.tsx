@@ -1,11 +1,11 @@
-import { cn } from "@/lib/utils";
+import { cn } from '@/lib/utils';
 
 export function WmwSkeletonBlock({ className }: { className?: string }) {
   return (
     <div
       aria-hidden
       className={cn(
-        "animate-pulse rounded-md bg-[color-mix(in_oklab,var(--foreground)_7%,transparent)]",
+        'animate-pulse rounded-md bg-[color-mix(in_oklab,var(--foreground)_7%,transparent)]',
         className,
       )}
     />

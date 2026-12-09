@@ -1,8 +1,8 @@
-import { cn } from "@/lib/utils";
+import { cn } from '@/lib/utils';
 
 export type WmwDenseColumn = {
   label: string;
-  align?: "left" | "right";
+  align?: 'left' | 'right';
 };
 
 export function WmwDenseTable({
@@ -21,13 +21,13 @@ export function WmwDenseTable({
   className?: string;
 }) {
   const normalised = columns.map((column) =>
-    typeof column === "string"
-      ? { label: column, align: "left" as const }
-      : { align: "left" as const, ...column },
+    typeof column === 'string'
+      ? { label: column, align: 'left' as const }
+      : { align: 'left' as const, ...column },
   );
 
   return (
-    <div className={cn("max-w-3xl overflow-x-auto", className)}>
+    <div className={cn('max-w-3xl overflow-x-auto', className)}>
       <table className="w-full border-collapse text-left text-sm">
         {caption ? <caption className="sr-only">{caption}</caption> : null}
         <thead className="sticky top-0 bg-[var(--background)]">
@@ -37,8 +37,8 @@ export function WmwDenseTable({
                 key={column.label}
                 scope="col"
                 className={cn(
-                  "px-2 py-1.5 font-body text-[0.65rem] font-medium uppercase tracking-[0.08em] text-[var(--mono-500)] first:pl-0 last:pr-0",
-                  column.align === "right" && "text-right",
+                  'px-2 py-1.5 font-body text-[0.65rem] font-medium uppercase tracking-[0.08em] text-[var(--wmw-muted)] first:pl-0 last:pr-0',
+                  column.align === 'right' && 'text-right',
                 )}
               >
                 {column.label}
@@ -51,7 +51,7 @@ export function WmwDenseTable({
             <tr>
               <td
                 colSpan={normalised.length}
-                className="px-0 py-4 font-body text-sm text-[var(--mono-500)]"
+                className="px-0 py-4 font-body text-sm text-[var(--wmw-muted)]"
               >
                 {empty}
               </td>
@@ -75,7 +75,7 @@ export function WmwDenseRow({
   return (
     <tr
       className={cn(
-        "border-b border-[color-mix(in_oklab,var(--border)_75%,transparent)]",
+        'border-b border-[color-mix(in_oklab,var(--border)_75%,transparent)]',
         className,
       )}
     >
@@ -87,20 +87,20 @@ export function WmwDenseRow({
 export function WmwDenseCell({
   children,
   className,
-  align = "left",
+  align = 'left',
   mono,
 }: {
   children: React.ReactNode;
   className?: string;
-  align?: "left" | "right";
+  align?: 'left' | 'right';
   mono?: boolean;
 }) {
   return (
     <td
       className={cn(
-        "px-2 py-1 align-middle font-body text-sm text-[var(--foreground)] first:pl-0 last:pr-0",
-        align === "right" && "text-right",
-        mono && "font-mono tabular-nums",
+        'px-2 py-1 align-middle font-body text-sm text-[var(--foreground)] first:pl-0 last:pr-0',
+        align === 'right' && 'text-right',
+        mono && 'font-mono tabular-nums',
         className,
       )}
     >
@@ -112,10 +112,10 @@ export function WmwDenseCell({
 /** Gradated MoM colour: green up, red down, muted flat/missing. */
 export function momDeltaClassName(delta: number | null): string {
   if (delta === null || delta === 0) {
-    return "text-[var(--mono-500)]";
+    return 'text-[var(--wmw-muted)]';
   }
   if (delta > 0) {
-    return "text-[var(--wmw-gain)]";
+    return 'text-[var(--wmw-gain)]';
   }
-  return "text-[var(--wmw-loss)]";
+  return 'text-[var(--wmw-loss)]';
 }

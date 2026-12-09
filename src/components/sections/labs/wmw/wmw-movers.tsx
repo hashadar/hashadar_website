@@ -1,9 +1,9 @@
-import Link from "next/link";
-import { wmw } from "@/data";
-import { formatGbp } from "@/lib/wmw/format";
-import type { WmwMover } from "@/lib/wmw/overview-view";
-import { momDeltaClassName } from "@/components/sections/labs/wmw/wmw-dense-table";
-import { cn } from "@/lib/utils";
+import Link from 'next/link';
+import { wmw } from '@/data';
+import { formatGbp } from '@/lib/wmw/format';
+import type { WmwMover } from '@/lib/wmw/overview-view';
+import { momDeltaClassName } from '@/components/sections/labs/wmw/wmw-dense-table';
+import { cn } from '@/lib/utils';
 
 function signed(amount: number): string {
   const formatted = formatGbp(Math.abs(amount));
@@ -14,7 +14,7 @@ function MoverList({ label, movers }: { label: string; movers: WmwMover[] }) {
   if (movers.length === 0) return null;
   return (
     <div className="min-w-0 space-y-1">
-      <p className="font-body text-[0.7rem] font-medium uppercase tracking-[0.08em] text-[var(--mono-500)]">
+      <p className="font-body text-[0.7rem] font-medium uppercase tracking-[0.08em] text-[var(--wmw-muted)]">
         {label}
       </p>
       <ul className="space-y-0.5">
@@ -31,7 +31,7 @@ function MoverList({ label, movers }: { label: string; movers: WmwMover[] }) {
             </Link>
             <span
               className={cn(
-                "shrink-0 font-mono tabular-nums",
+                'shrink-0 font-mono tabular-nums',
                 momDeltaClassName(mover.momDelta),
               )}
             >
@@ -55,7 +55,7 @@ export function WmwMovers({ up, down }: { up: WmwMover[]; down: WmwMover[] }) {
         {copy.moversHeading}
       </h3>
       {up.length === 0 && down.length === 0 ? (
-        <p className="font-body text-sm text-[var(--mono-500)]">
+        <p className="font-body text-sm text-[var(--wmw-muted)]">
           {copy.moversEmptyLabel}
         </p>
       ) : (

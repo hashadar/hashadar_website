@@ -1,4 +1,4 @@
-import { formatAnnualisedRate, formatGbp } from "@/lib/wmw/format";
+import { formatAnnualisedRate, formatGbp } from '@/lib/wmw/format';
 
 export type WmwAllocationSlice = { label: string; value: number };
 
@@ -43,7 +43,7 @@ export function WmwAllocationBar({
           />
         ))}
       </div>
-      <ul className="flex flex-wrap gap-x-5 gap-y-1 font-body text-xs text-[var(--mono-500)]">
+      <ul className="flex flex-wrap gap-x-5 gap-y-1 font-body text-xs text-[var(--wmw-muted)]">
         {positive.map((slice, index) => (
           <li key={slice.label} className="flex items-center gap-1.5">
             <span

@@ -74,3 +74,10 @@ _Avoid_: FinancedAsset as a v1 noun, equity (unqualified), storing the net as a 
 **Pair ID**:
 Stable Workbook key on an Account that links it to its counterpart in a financed pair (e.g. `PAIR_TAYCAN`). Same value on both legs; empty means unpaired.
 _Avoid_: Finances_Account_ID as the v1 link, pair-by-name convention
+
+## UI notes (epic #325)
+
+- The lab loads the Snapshot once in `WmwProvider` (layout level); the sidebar, Overview and Account detail read from it. Search, sort and month changes are in-memory; the selected month is kept in the URL as `?month=YYYY-MM`.
+- Overview is Net only: hero Net Worth with a 1Y / 3Y / Max chart, KPI strip (Cash, General Investments, Retirement, and Property net equity when tracked), a Class allocation bar, month-on-month movers, and one holdings table grouped by Class.
+- Property: enter a `CAT_PROPERTY` asset (Class `Property`) and a `CAT_MORTGAGE` liability (Class `Property`) in the Workbook with the same Pair ID. They are not investable, so no MWR. The financial model workbook for the house is a forward-looking scenario model and is not read by the lab.
+- Charts share one accessible primitive (`WmwSeriesChart`): keyboard arrows, touch, and a "View as table" fallback. Lab colours use `--wmw-gain`, `--wmw-loss`, `--wmw-muted`, `--wmw-accent` (AA in light and dark).

@@ -1,6 +1,6 @@
-import { formatAnnualisedRate, formatGbp } from "@/lib/wmw/format";
-import type { WmwKpiMetric, WmwOverviewKpis } from "@/lib/wmw/overview-view";
-import { cn } from "@/lib/utils";
+import { formatAnnualisedRate, formatGbp } from '@/lib/wmw/format';
+import type { WmwKpiMetric, WmwOverviewKpis } from '@/lib/wmw/overview-view';
+import { cn } from '@/lib/utils';
 
 export type WmwKpiStripLabels = {
   cashSavings: string;
@@ -26,7 +26,7 @@ function formatSignedRate(rate: number): string {
 function MomLine({ metric }: { metric: WmwKpiMetric }) {
   if (metric.momDelta === null) {
     return (
-      <p className="mt-1 font-mono text-sm tabular-nums text-[var(--mono-500)]">
+      <p className="mt-1 font-mono text-sm tabular-nums text-[var(--wmw-muted)]">
         —
       </p>
     );
@@ -35,24 +35,24 @@ function MomLine({ metric }: { metric: WmwKpiMetric }) {
   const up = metric.momDelta > 0;
   const flat = metric.momDelta === 0;
   const colour = flat
-    ? "text-[var(--mono-500)]"
+    ? 'text-[var(--wmw-muted)]'
     : up
-      ? "text-[var(--wmw-gain)]"
-      : "text-[var(--wmw-loss)]";
+      ? 'text-[var(--wmw-gain)]'
+      : 'text-[var(--wmw-loss)]';
 
   return (
     <p
       className={cn(
-        "mt-1 flex flex-wrap gap-x-2.5 font-mono text-sm tabular-nums sm:text-[0.95rem]",
+        'mt-1 flex flex-wrap gap-x-2.5 font-mono text-sm tabular-nums sm:text-[0.95rem]',
         colour,
       )}
     >
       <span>{formatSignedGbp(metric.momDelta)}</span>
       <span>
-        {metric.momPct === null ? "—" : formatSignedRate(metric.momPct)}
+        {metric.momPct === null ? '—' : formatSignedRate(metric.momPct)}
       </span>
       <span className="sr-only">
-        {flat ? "unchanged" : up ? "up" : "down"} versus prior month
+        {flat ? 'unchanged' : up ? 'up' : 'down'} versus prior month
       </span>
     </p>
   );
@@ -61,13 +61,15 @@ function MomLine({ metric }: { metric: WmwKpiMetric }) {
 function KpiCell({ label, metric }: { label: string; metric: WmwKpiMetric }) {
   return (
     <div className="min-w-0">
-      <dt className="font-body text-xs font-medium tracking-[0.04em] text-[var(--mono-500)] sm:text-sm">
+      <dt className="font-body text-xs font-medium tracking-[0.04em] text-[var(--wmw-muted)] sm:text-sm">
         {label}
       </dt>
       <dd className="mt-1 font-mono text-xl font-medium tabular-nums tracking-tight text-[var(--foreground)] sm:text-2xl">
         {formatGbp(metric.total)}
       </dd>
-      <MomLine metric={metric} />
+      <dd>
+        <MomLine metric={metric} />
+      </dd>
     </div>
   );
 }
@@ -92,8 +94,8 @@ export function WmwKpiStrip({
   return (
     <dl
       className={cn(
-        "grid grid-cols-2 gap-x-5 gap-y-4 border-y border-[var(--border)] py-4",
-        cells.length === 4 ? "sm:grid-cols-4" : "sm:grid-cols-3",
+        'grid grid-cols-2 gap-x-5 gap-y-4 border-y border-[var(--border)] py-4',
+        cells.length === 4 ? 'sm:grid-cols-4' : 'sm:grid-cols-3',
         className,
       )}
     >

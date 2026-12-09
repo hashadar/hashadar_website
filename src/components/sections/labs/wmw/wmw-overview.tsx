@@ -1,38 +1,38 @@
-"use client";
+'use client';
 
-import { useEffect, useMemo, useState } from "react";
-import { Button, Heading, Text } from "@/components/ui";
-import { WmwAllocationBar } from "@/components/sections/labs/wmw/wmw-allocation-bar";
-import { WmwHoldingsTable } from "@/components/sections/labs/wmw/wmw-holdings-table";
-import { WmwKpiStrip } from "@/components/sections/labs/wmw/wmw-kpi-strip";
-import { WmwMovers } from "@/components/sections/labs/wmw/wmw-movers";
+import { useEffect, useMemo, useState } from 'react';
+import { Button, Heading, Text } from '@/components/ui';
+import { WmwAllocationBar } from '@/components/sections/labs/wmw/wmw-allocation-bar';
+import { WmwHoldingsTable } from '@/components/sections/labs/wmw/wmw-holdings-table';
+import { WmwKpiStrip } from '@/components/sections/labs/wmw/wmw-kpi-strip';
+import { WmwMovers } from '@/components/sections/labs/wmw/wmw-movers';
 import {
   useWmwData,
   withWmwData,
-} from "@/components/sections/labs/wmw/wmw-provider";
-import { WmwSeriesChart } from "@/components/sections/labs/wmw/wmw-series-chart";
-import { WmwOverviewSkeleton } from "@/components/sections/labs/wmw/wmw-skeleton";
-import { momDeltaClassName } from "@/components/sections/labs/wmw/wmw-dense-table";
-import { wmw } from "@/data";
-import type { WmwFacade } from "@/lib/wmw/facade";
+} from '@/components/sections/labs/wmw/wmw-provider';
+import { WmwSeriesChart } from '@/components/sections/labs/wmw/wmw-series-chart';
+import { WmwOverviewSkeleton } from '@/components/sections/labs/wmw/wmw-skeleton';
+import { momDeltaClassName } from '@/components/sections/labs/wmw/wmw-dense-table';
+import { wmw } from '@/data';
+import type { WmwFacade } from '@/lib/wmw/facade';
 import {
   formatAnnualisedRate,
   formatAsOf,
   formatCalendarMonth,
   formatGbp,
   formatRelativeAsOf,
-} from "@/lib/wmw/format";
+} from '@/lib/wmw/format';
 import {
   buildWmwMovers,
   buildWmwOverviewView,
   sliceHistoryByPeriod,
   type WmwPeriod,
-} from "@/lib/wmw/overview-view";
-import type { CalendarMonth } from "@/lib/wmw/types";
-import { cn } from "@/lib/utils";
+} from '@/lib/wmw/overview-view';
+import type { CalendarMonth } from '@/lib/wmw/types';
+import { cn } from '@/lib/utils';
 
-const PERIODS: WmwPeriod[] = ["1Y", "3Y", "Max"];
-const MONTH_PARAM = "month";
+const PERIODS: WmwPeriod[] = ['1Y', '3Y', 'Max'];
+const MONTH_PARAM = 'month';
 const MONTH_PATTERN = /^\d{4}-\d{2}$/;
 
 export type WmwOverviewProps = {
@@ -42,22 +42,22 @@ export type WmwOverviewProps = {
 
 /** Selected month lives in the URL (`?month=YYYY-MM`) so it survives navigation. */
 function readMonthFromUrl(): CalendarMonth | null {
-  if (typeof window === "undefined") return null;
+  if (typeof window === 'undefined') return null;
   const value = new URLSearchParams(window.location.search).get(MONTH_PARAM);
   return value && MONTH_PATTERN.test(value) ? value : null;
 }
 
 function writeMonthToUrl(month: CalendarMonth | null) {
-  if (typeof window === "undefined") return;
+  if (typeof window === 'undefined') return;
   const url = new URL(window.location.href);
   if (month) url.searchParams.set(MONTH_PARAM, month);
   else url.searchParams.delete(MONTH_PARAM);
-  window.history.replaceState(window.history.state, "", url);
+  window.history.replaceState(window.history.state, '', url);
 }
 
 function periodLabel(period: WmwPeriod): string {
-  if (period === "1Y") return wmw.overview.period1y;
-  if (period === "3Y") return wmw.overview.period3y;
+  if (period === '1Y') return wmw.overview.period1y;
+  if (period === '3Y') return wmw.overview.period3y;
   return wmw.overview.periodMax;
 }
 
@@ -82,8 +82,8 @@ function WmwOverviewInner() {
   const [selectedMonth, setSelectedMonthState] = useState<CalendarMonth | null>(
     () => readMonthFromUrl(),
   );
-  const [accountQuery, setAccountQuery] = useState("");
-  const [period, setPeriod] = useState<WmwPeriod>("Max");
+  const [accountQuery, setAccountQuery] = useState('');
+  const [period, setPeriod] = useState<WmwPeriod>('Max');
   const [now, setNow] = useState(() => Date.now());
   const [dismissedRefreshAt, setDismissedRefreshAt] = useState<number | null>(
     null,
@@ -133,14 +133,14 @@ function WmwOverviewInner() {
     return index === -1 ? null : index;
   }, [view, chartPoints]);
 
-  if (status === "loading") {
+  if (status === 'loading') {
     return <WmwOverviewSkeleton label={copy.loadingLabel} />;
   }
 
-  if (status === "error") {
+  if (status === 'error') {
     return (
       <div role="alert" className="max-w-md space-y-3">
-        <Text variant="muted">{copy.errorLabel}</Text>
+        <Text variant="muted" className="!text-[var(--wmw-muted)]">{copy.errorLabel}</Text>
         <Button type="button" variant="outline" size="xs" onClick={data.retry}>
           {copy.retryLabel}
         </Button>
@@ -174,8 +174,8 @@ function WmwOverviewInner() {
           <Heading size="sm" as="h2">
             {copy.heading}
           </Heading>
-          <Text variant="muted" className="text-sm">
-            {copy.asOfLabel}:{" "}
+          <Text variant="muted" className="!text-[var(--wmw-muted)] text-sm">
+            {copy.asOfLabel}:{' '}
             <span
               className="tabular-nums"
               title={view ? formatAsOf(view.asOf) : undefined}
@@ -188,11 +188,11 @@ function WmwOverviewInner() {
         </div>
         <div className="flex flex-wrap items-end gap-2">
           {view && monthOptions.length > 0 ? (
-            <label className="flex flex-col gap-0.5 font-body text-xs text-[var(--mono-500)]">
+            <label className="flex flex-col gap-0.5 font-body text-xs text-[var(--wmw-muted)]">
               {copy.monthSlicerLabel}
               <select
                 className="min-w-[8.5rem] rounded-md border border-[var(--border)] bg-[var(--background)] px-2 py-1.5 text-sm text-[var(--foreground)]"
-                value={view.selectedMonth ?? ""}
+                value={view.selectedMonth ?? ''}
                 onChange={(event) =>
                   setSelectedMonth(
                     event.target.value === monthOptions[monthOptions.length - 1]
@@ -246,7 +246,7 @@ function WmwOverviewInner() {
           <summary className="cursor-pointer font-body text-sm text-[var(--foreground)]">
             {copy.warningsLabel} ({warnings.length})
           </summary>
-          <Text variant="muted" className="mt-1 text-sm">
+          <Text variant="muted" className="!text-[var(--wmw-muted)] mt-1 text-sm">
             {copy.warningsDescription}
           </Text>
           <ul className="mt-2 list-disc space-y-1 pl-5 font-body text-sm text-[var(--foreground)]">
@@ -262,7 +262,7 @@ function WmwOverviewInner() {
           <Heading size="sm" as="h3">
             {copy.emptyHeading}
           </Heading>
-          <Text variant="muted" className="text-sm">
+          <Text variant="muted" className="!text-[var(--wmw-muted)] text-sm">
             {copy.emptyDescription}
           </Text>
         </div>
@@ -273,13 +273,13 @@ function WmwOverviewInner() {
               <div>
                 <h3
                   id="wmw-hero-heading"
-                  className="font-body text-sm text-[var(--mono-500)]"
+                  className="font-body text-sm text-[var(--wmw-muted)]"
                 >
                   {copy.historyHeading}
-                  {headline ? ` · ${formatCalendarMonth(headline)}` : ""}
+                  {headline ? ` · ${formatCalendarMonth(headline)}` : ''}
                 </h3>
                 {net === null ? (
-                  <Text variant="muted" className="text-sm">
+                  <Text variant="muted" className="!text-[var(--wmw-muted)] text-sm">
                     {copy.netWorthEmptyLabel}
                   </Text>
                 ) : (
@@ -289,7 +289,7 @@ function WmwOverviewInner() {
                     </p>
                     <p
                       className={cn(
-                        "mt-1 flex flex-wrap items-baseline gap-x-2.5 font-mono text-sm tabular-nums",
+                        'mt-1 flex flex-wrap items-baseline gap-x-2.5 font-mono text-sm tabular-nums',
                         momDeltaClassName(netMetric.delta),
                       )}
                     >
@@ -299,18 +299,18 @@ function WmwOverviewInner() {
                         <>
                           <span aria-hidden>
                             {netMetric.delta > 0
-                              ? "▲"
+                              ? '▲'
                               : netMetric.delta < 0
-                                ? "▼"
-                                : ""}
+                                ? '▼'
+                                : ''}
                           </span>
                           <span>{signedGbp(netMetric.delta)}</span>
                           <span>
                             {netMetric.pct === null
-                              ? "—"
+                              ? '—'
                               : signedRate(netMetric.pct)}
                           </span>
-                          <span className="font-body text-xs text-[var(--mono-500)]">
+                          <span className="font-body text-xs text-[var(--wmw-muted)]">
                             {copy.heroChangeLabel}
                           </span>
                           <span className="sr-only">
@@ -340,10 +340,10 @@ function WmwOverviewInner() {
                       aria-pressed={active}
                       onClick={() => setPeriod(option)}
                       className={cn(
-                        "rounded-[5px] px-2.5 py-1 font-body text-xs transition-colors",
+                        'rounded-[5px] px-2.5 py-1 font-body text-xs transition-colors',
                         active
-                          ? "bg-[color-mix(in_oklab,var(--primary)_12%,transparent)] font-medium text-[var(--primary)]"
-                          : "text-[var(--mono-500)] hover:text-[var(--foreground)]",
+                          ? 'bg-[color-mix(in_oklab,var(--primary)_12%,transparent)] font-medium text-[var(--wmw-accent)]'
+                          : 'text-[var(--wmw-muted)] hover:text-[var(--foreground)]',
                       )}
                     >
                       {periodLabel(option)}
@@ -354,7 +354,7 @@ function WmwOverviewInner() {
             </div>
 
             {chartPoints.length === 0 ? (
-              <Text variant="muted" className="text-sm">
+              <Text variant="muted" className="!text-[var(--wmw-muted)] text-sm">
                 {copy.historyEmptyLabel}
               </Text>
             ) : (

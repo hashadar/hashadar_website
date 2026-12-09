@@ -1,15 +1,15 @@
-"use client";
+'use client';
 
-import { usePathname } from "next/navigation";
-import { Container, Section, Text } from "@/components/ui";
-import { WmwProvider } from "@/components/sections/labs/wmw/wmw-provider";
-import { WmwNav } from "@/components/sections/labs/wmw/wmw-nav";
+import { usePathname } from 'next/navigation';
+import { Container, Section, Text } from '@/components/ui';
+import { WmwProvider } from '@/components/sections/labs/wmw/wmw-provider';
+import { WmwNav } from '@/components/sections/labs/wmw/wmw-nav';
 import {
   LabsSessionChecking,
   LabsSignInGate,
-} from "@/components/sections/labs/labs-sign-in-gate";
-import { wmw } from "@/data";
-import { useSiteAuth } from "@/hooks/use-site-auth";
+} from '@/components/sections/labs/labs-sign-in-gate';
+import { wmw } from '@/data';
+import { useSiteAuth } from '@/hooks/use-site-auth';
 
 export type WmwShellProps = {
   children: React.ReactNode;
@@ -17,13 +17,13 @@ export type WmwShellProps = {
 
 export function WmwShell({ children }: WmwShellProps) {
   const { session, isLoading } = useSiteAuth();
-  const pathname = usePathname() || "/labs/wmw";
+  const pathname = usePathname() || '/labs/wmw';
 
   if (isLoading) {
     return <LabsSessionChecking label={wmw.checkingSessionLabel} />;
   }
 
-  if (session === null || session.status !== "authenticated") {
+  if (session === null || session.status !== 'authenticated') {
     return (
       <LabsSignInGate
         heading={wmw.unauthenticatedHeading}
@@ -44,7 +44,7 @@ export function WmwShell({ children }: WmwShellProps) {
                 <p className="font-display text-lg tracking-tight text-[var(--foreground)]">
                   {wmw.shell.heading}
                 </p>
-                <Text variant="muted" className="text-xs">
+                <Text variant="muted" className="!text-[var(--wmw-muted)] text-xs">
                   {wmw.shell.description}
                 </Text>
               </div>
