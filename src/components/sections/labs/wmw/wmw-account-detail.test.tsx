@@ -14,19 +14,19 @@ afterEach(() => {
 });
 
 function createClient(
-  initialSnapshot: ReturnType<typeof buildSampleSnapshot> | null = buildSampleSnapshot(
-    {
-      cashflows: [
-        {
-          date: '2026-01-20',
-          accountId: 'IBKR_ISA',
-          amount: 20_000,
-          transactionType: 'Contribution',
-          description: 'Open',
-        },
-      ],
-    },
-  ),
+  initialSnapshot: ReturnType<
+    typeof buildSampleSnapshot
+  > | null = buildSampleSnapshot({
+    cashflows: [
+      {
+        date: '2026-01-20',
+        accountId: 'IBKR_ISA',
+        amount: 20_000,
+        transactionType: 'Contribution',
+        description: 'Open',
+      },
+    ],
+  }),
 ) {
   return createWmw({
     workbookSource: createFixtureWorkbookSource(createSampleWorkbookRaw()),
@@ -38,9 +38,7 @@ function createClient(
 describe('WmwAccountDetail', () => {
   it('shows not-found for an unknown Account ID', async () => {
     const client = createClient();
-    render(
-      <WmwAccountDetail accountId="DOES_NOT_EXIST" wmwClient={client} />,
-    );
+    render(<WmwAccountDetail accountId="DOES_NOT_EXIST" wmwClient={client} />);
 
     expect(
       await screen.findByRole('heading', {
@@ -68,9 +66,7 @@ describe('WmwAccountDetail', () => {
         ],
       }),
     );
-    render(
-      <WmwAccountDetail accountId="CAR_PORSCHE" wmwClient={client} />,
-    );
+    render(<WmwAccountDetail accountId="CAR_PORSCHE" wmwClient={client} />);
 
     expect(
       await screen.findByRole('heading', {
@@ -78,8 +74,10 @@ describe('WmwAccountDetail', () => {
         name: 'Porsche Taycan 4S',
       }),
     ).toBeInTheDocument();
-    expect(screen.getByText(wmw.accountDetail.pairEquityLabel)).toBeInTheDocument();
-    expect(screen.getByText('£30,000.00')).toBeInTheDocument();
+    expect(
+      screen.getByText(wmw.accountDetail.pairEquityLabel),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText('£30,000.00').length).toBeGreaterThan(0);
     expect(
       screen.getByText('Asset £77,000 less liability £47,000'),
     ).toBeInTheDocument();
@@ -120,9 +118,7 @@ describe('WmwAccountDetail', () => {
 
   it('resolves the loan Account ID to the same combined page', async () => {
     const client = createClient();
-    render(
-      <WmwAccountDetail accountId="LOAN_MOTONOVO" wmwClient={client} />,
-    );
+    render(<WmwAccountDetail accountId="LOAN_MOTONOVO" wmwClient={client} />);
 
     expect(
       await screen.findByRole('heading', {

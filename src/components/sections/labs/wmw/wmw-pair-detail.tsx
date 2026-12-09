@@ -1,3 +1,4 @@
+import type { ComponentProps } from 'react';
 import { Heading, Text } from '@/components/ui';
 import {
   formatSignedGbp,
@@ -16,6 +17,7 @@ import type {
   WmwPairLegDetail,
 } from '@/lib/wmw/account-detail-view';
 import {
+  formatAnnualisedRate,
   formatCalendarMonth,
   formatGbp,
   formatIsoDate,
@@ -29,6 +31,7 @@ type ReadyView = Extract<WmwAccountDetailView, { status: 'ready' }>;
 export type WmwPairDetailProps = {
   view: ReadyView;
   pair: WmwPairDetailModel;
+  neighbours?: ComponentProps<typeof WmwAccountDetailHeader>['neighbours'];
 };
 
 function LegSeries({ leg }: { leg: WmwPairLegDetail }) {
@@ -43,7 +46,7 @@ function LegSeries({ leg }: { leg: WmwPairLegDetail }) {
         <Heading size="sm" as="h3">
           {name}
         </Heading>
-        <p className="font-body text-xs text-[var(--mono-500)]">
+        <p className="font-body text-xs text-[var(--wmw-muted)]">
           {roleLabel}
           <span className="ml-2 font-mono tabular-nums text-[var(--foreground)]">
             {leg.latestBalance === null
@@ -54,7 +57,7 @@ function LegSeries({ leg }: { leg: WmwPairLegDetail }) {
       </div>
 
       {leg.balanceHistory.length === 0 ? (
-        <Text variant="muted" className="text-sm">
+        <Text variant="muted" className="!text-[var(--wmw-muted)] text-sm">
           {copy.seriesEmptyLabel}
         </Text>
       ) : (
@@ -108,17 +111,24 @@ function LegSeries({ leg }: { leg: WmwPairLegDetail }) {
 }
 
 /** Combined detail for Paired Accounts, keyed on the asset Account. */
-export function WmwPairDetail({ view, pair }: WmwPairDetailProps) {
+export function WmwPairDetail({ view, pair, neighbours }: WmwPairDetailProps) {
   const copy = wmw.accountDetail;
+  const isProperty = pair.legs.some(
+    (leg) => leg.category.categoryId === 'CAT_PROPERTY',
+  );
 
   return (
     <div className="space-y-4">
-      <WmwAccountDetailHeader name={view.account.accountName} asOf={view.asOf} />
+      <WmwAccountDetailHeader
+        name={view.account.accountName}
+        asOf={view.asOf}
+        neighbours={neighbours}
+      />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
         <div className="min-w-0 space-y-4">
           <section className="space-y-1">
-            <p className="font-body text-[0.65rem] uppercase tracking-[0.08em] text-[var(--mono-500)]">
+            <p className="font-body text-[0.65rem] uppercase tracking-[0.08em] text-[var(--wmw-muted)]">
               {copy.pairEquityLabel}
             </p>
             <p className="font-mono text-2xl tabular-nums text-[var(--foreground)]">
@@ -147,6 +157,14 @@ export function WmwPairDetail({ view, pair }: WmwPairDetailProps) {
                 liabilityTotal={pair.liabilityTotal}
               />
             )}
+            {isProperty && pair.assetTotal > 0 ? (
+              <p className="font-body text-xs text-[var(--wmw-muted)]">
+                {copy.loanToValueLabel}{' '}
+                <span className="font-mono tabular-nums text-[var(--foreground)]">
+                  {formatAnnualisedRate(pair.liabilityTotal / pair.assetTotal)}
+                </span>
+              </p>
+            ) : null}
           </section>
 
           <section className="space-y-2">
@@ -154,7 +172,7 @@ export function WmwPairDetail({ view, pair }: WmwPairDetailProps) {
               {copy.pairEquityHistoryHeading}
             </Heading>
             {pair.equityHistory.length === 0 ? (
-              <Text variant="muted" className="text-sm">
+              <Text variant="muted" className="!text-[var(--wmw-muted)] text-sm">
                 {copy.seriesEmptyLabel}
               </Text>
             ) : (

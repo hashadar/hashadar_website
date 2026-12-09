@@ -11,7 +11,7 @@ import {
 import type { WmwAccount, WmwCategory } from '@/lib/wmw/types';
 
 const LABEL_CLASS =
-  'font-body text-[0.65rem] uppercase tracking-[0.08em] text-[var(--mono-500)]';
+  'font-body text-[0.65rem] uppercase tracking-[0.08em] text-[var(--wmw-muted)]';
 const VALUE_CLASS =
   'mt-0.5 font-mono text-sm tabular-nums text-[var(--foreground)]';
 
@@ -29,31 +29,74 @@ export function formatSignedRate(rate: number): string {
   return formatted;
 }
 
+export type WmwAccountNeighbour = {
+  accountId: string;
+  accountName: string;
+};
+
 export function WmwAccountDetailHeader({
   name,
   asOf,
+  neighbours,
 }: {
   name: string;
   asOf: string;
+  neighbours?: {
+    previous: WmwAccountNeighbour | null;
+    next: WmwAccountNeighbour | null;
+  };
 }) {
-  const copy = wmw.accountDetail;
+  const nav = wmw.shell.nav;
+  const href = (id: string) => `/labs/wmw/accounts/${encodeURIComponent(id)}`;
   return (
-    <div className="flex flex-col gap-2 border-b border-[var(--border)] pb-3 sm:flex-row sm:items-end sm:justify-between">
-      <div className="space-y-0.5">
-        <Heading size="sm" as="h2">
-          {name}
-        </Heading>
-        <Text variant="muted" className="text-sm">
-          {wmw.overview.asOfLabel}:{' '}
-          <span className="tabular-nums">{formatAsOf(asOf)}</span>
-        </Text>
-      </div>
-      <Link
-        href="/labs/wmw"
-        className="inline-flex font-body text-sm text-[var(--foreground)] underline underline-offset-4"
+    <div className="space-y-2 border-b border-[var(--border)] pb-3">
+      <nav
+        aria-label="Breadcrumb"
+        className="font-body text-xs text-[var(--wmw-muted)]"
       >
-        {copy.backToOverviewLabel}
-      </Link>
+        <Link href="/labs/wmw" className="underline-offset-2 hover:underline">
+          {nav.breadcrumbOverviewLabel}
+        </Link>
+        <span aria-hidden className="mx-1.5">
+          /
+        </span>
+        <span aria-current="page" className="text-[var(--foreground)]">
+          {name}
+        </span>
+      </nav>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-0.5">
+          <Heading size="sm" as="h2">
+            {name}
+          </Heading>
+          <Text variant="muted" className="!text-[var(--wmw-muted)] text-sm">
+            {wmw.overview.asOfLabel}:{' '}
+            <span className="tabular-nums">{formatAsOf(asOf)}</span>
+          </Text>
+        </div>
+        {neighbours && (neighbours.previous || neighbours.next) ? (
+          <div className="flex gap-4 font-body text-sm">
+            {neighbours.previous ? (
+              <Link
+                href={href(neighbours.previous.accountId)}
+                className="underline-offset-2 hover:underline"
+                aria-label={`${nav.previousAccountLabel}: ${neighbours.previous.accountName}`}
+              >
+                ← {nav.previousAccountLabel}
+              </Link>
+            ) : null}
+            {neighbours.next ? (
+              <Link
+                href={href(neighbours.next.accountId)}
+                className="underline-offset-2 hover:underline"
+                aria-label={`${nav.nextAccountLabel}: ${neighbours.next.accountName}`}
+              >
+                {nav.nextAccountLabel} →
+              </Link>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -118,7 +161,7 @@ export function WmwCashflowSummary({
   const copy = wmw.accountDetail;
   if (summary.count === 0) {
     return (
-      <Text variant="muted" className="text-sm">
+      <Text variant="muted" className="!text-[var(--wmw-muted)] text-sm">
         {copy.cashflowsEmptyLabel}
       </Text>
     );

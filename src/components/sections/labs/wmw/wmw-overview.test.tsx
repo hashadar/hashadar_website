@@ -20,6 +20,7 @@ import {
 
 afterEach(() => {
   cleanup();
+  window.history.replaceState(null, '', '/');
 });
 
 function createClient(options?: {
@@ -64,108 +65,210 @@ describe('WmwOverview', () => {
     expect(screen.getByText(wmw.overview.asOfUnknownLabel)).toBeInTheDocument();
   });
 
-  it('renders KPIs and Account links from Snapshot', async () => {
+  it('renders hero Net Worth, KPIs and Account links from Snapshot', async () => {
     const client = createClient();
     render(<WmwOverview wmwClient={client} />);
 
     expect(
-      await screen.findByRole('heading', { name: wmw.overview.historyHeading }),
+      await screen.findByRole('heading', {
+        name: new RegExp(wmw.overview.historyHeading),
+      }),
     ).toBeInTheDocument();
-    expect(screen.getByText('£53,000')).toBeInTheDocument();
-    expect(screen.getAllByText('Porsche Taycan 4S').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('£53,000').length).toBeGreaterThan(0);
     expect(
       screen.getByRole('link', { name: 'Porsche Taycan 4S' }),
     ).toHaveAttribute('href', '/labs/wmw/accounts/CAR_PORSCHE');
     expect(screen.queryByText('PAIR_TAYCAN')).not.toBeInTheDocument();
-    expect(screen.queryByText(wmw.overview.periodYtd)).not.toBeInTheDocument();
     expect(
       screen.getByLabelText(wmw.overview.monthSlicerLabel),
     ).toBeInTheDocument();
+    // Net only: no Gross toggle any more.
+    expect(
+      screen.queryByRole('button', { name: wmw.overview.basisGrossLabel }),
+    ).not.toBeInTheDocument();
   });
 
-  it('defaults to Net: one Taycan row, no Motonovo row, Cars at the net figure', async () => {
+  it('shows one Taycan row at the net figure inside its Class group', async () => {
     const client = createClient();
     render(<WmwOverview wmwClient={client} />);
 
-    const accountTable = (
-      await screen.findByRole('table', { name: wmw.overview.accountHeading })
-    );
-    const classTable = screen.getByRole('table', {
-      name: wmw.overview.classHeading,
+    const table = await screen.findByRole('table', {
+      name: wmw.overview.holdingsHeading,
     });
-
     expect(
-      screen.getByRole('button', { name: wmw.overview.basisNetLabel }),
-    ).toHaveAttribute('aria-pressed', 'true');
-    expect(
-      within(accountTable).getByRole('link', { name: 'Porsche Taycan 4S' }),
+      within(table).getByRole('link', { name: 'Porsche Taycan 4S' }),
     ).toHaveAttribute('href', '/labs/wmw/accounts/CAR_PORSCHE');
     expect(
-      within(accountTable).queryByText('Motonovo Finance'),
+      within(table).queryByText('Motonovo Finance'),
     ).not.toBeInTheDocument();
-    expect(within(accountTable).getByText('£30,000')).toBeInTheDocument();
+    expect(within(table).getAllByText('£30,000').length).toBeGreaterThan(0);
     expect(
-      within(accountTable).getByText(
-        'Asset £77,000 less liability £47,000',
-      ),
+      within(table).getByText('Asset £77,000 less liability £47,000'),
     ).toBeInTheDocument();
-    expect(within(classTable).getByText('Cars')).toBeInTheDocument();
-    expect(within(classTable).queryByText('Loans')).not.toBeInTheDocument();
-    expect(screen.getByText('£53,000')).toBeInTheDocument();
+    expect(
+      within(table).getByRole('button', { name: /Collapse Cars/ }),
+    ).toBeInTheDocument();
+    expect(within(table).queryByText('Loans')).not.toBeInTheDocument();
   });
 
-  it('switches to Gross to show the car and loan separately', async () => {
+  it('collapses a Class group and sorts by name', async () => {
     const user = userEvent.setup();
-    const client = createClient();
-    render(<WmwOverview wmwClient={client} />);
+    render(<WmwOverview wmwClient={createClient()} />);
 
-    await screen.findByRole('table', { name: wmw.overview.accountHeading });
+    const table = await screen.findByRole('table', {
+      name: wmw.overview.holdingsHeading,
+    });
     await user.click(
-      screen.getByRole('button', { name: wmw.overview.basisGrossLabel }),
+      within(table).getByRole('button', { name: /Collapse Cars/ }),
     );
-
-    const accountTable = await screen.findByRole('table', {
-      name: wmw.overview.accountHeading,
-    });
-    const loanLink = await within(accountTable).findByRole('link', {
-      name: 'Motonovo Finance',
-    });
-    expect(loanLink).toHaveAttribute('href', '/labs/wmw/accounts/LOAN_MOTONOVO');
-    expect(within(accountTable).getByText('£77,000')).toBeInTheDocument();
-    expect(within(accountTable).getByText('-£47,000')).toBeInTheDocument();
     expect(
-      within(accountTable).queryByText(/less liability/),
+      within(table).queryByRole('link', { name: 'Porsche Taycan 4S' }),
     ).not.toBeInTheDocument();
     expect(
-      within(
-        screen.getByRole('table', { name: wmw.overview.classHeading }),
-      ).getByText('Loans'),
-    ).toBeInTheDocument();
-    expect(screen.getByText('£53,000')).toBeInTheDocument();
+      within(table).getByRole('button', { name: /Expand Cars/ }),
+    ).toHaveAttribute('aria-expanded', 'false');
+
+    await user.click(
+      within(table).getByRole('button', { name: wmw.overview.columnAccount }),
+    );
+    expect(
+      within(table).getByRole('columnheader', {
+        name: new RegExp(wmw.overview.columnAccount),
+      }),
+    ).toHaveAttribute('aria-sort', 'ascending');
   });
 
-  it('finds the single Taycan position when searching the loan name', async () => {
+  it('finds the single Taycan position when searching the loan name, without re-reading the Snapshot', async () => {
     const user = userEvent.setup();
     const client = createClient();
+    const getSnapshot = vi.spyOn(client, 'getSnapshot');
     render(<WmwOverview wmwClient={client} />);
 
-    await screen.findByRole('table', { name: wmw.overview.accountHeading });
+    await screen.findByRole('table', { name: wmw.overview.holdingsHeading });
+    const readsBefore = getSnapshot.mock.calls.length;
     await user.type(
       screen.getByLabelText(wmw.overview.accountSearchLabel),
       'motonovo',
     );
 
-    const accountTable = screen.getByRole('table', {
-      name: wmw.overview.accountHeading,
+    const table = screen.getByRole('table', {
+      name: wmw.overview.holdingsHeading,
     });
     expect(
-      await within(accountTable).findByRole('link', {
-        name: 'Porsche Taycan 4S',
-      }),
+      within(table).getByRole('link', { name: 'Porsche Taycan 4S' }),
     ).toBeInTheDocument();
     expect(
-      within(accountTable).queryByRole('link', { name: 'IBKR ISA' }),
+      within(table).queryByRole('link', { name: 'IBKR ISA' }),
     ).not.toBeInTheDocument();
+    expect(getSnapshot.mock.calls.length).toBe(readsBefore);
+  });
+
+  it('shows no-match text when the search finds nothing', async () => {
+    const user = userEvent.setup();
+    render(<WmwOverview wmwClient={createClient()} />);
+    await screen.findByRole('table', { name: wmw.overview.holdingsHeading });
+    await user.type(
+      screen.getByLabelText(wmw.overview.accountSearchLabel),
+      'zzzz',
+    );
+    expect(
+      screen.getByText(wmw.overview.noSearchResultsLabel),
+    ).toBeInTheDocument();
+  });
+
+  it('switches chart period and offers the chart data as a table', async () => {
+    const user = userEvent.setup();
+    render(<WmwOverview wmwClient={createClient()} />);
+    await screen.findByRole('table', { name: wmw.overview.holdingsHeading });
+
+    const group = screen.getByRole('group', {
+      name: wmw.overview.periodSelectorAriaLabel,
+    });
+    expect(
+      within(group).getByRole('button', { name: wmw.overview.periodMax }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    await user.click(
+      within(group).getByRole('button', { name: wmw.overview.period1y }),
+    );
+    expect(
+      within(group).getByRole('button', { name: wmw.overview.period1y }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(
+      screen.getByText(wmw.overview.chartTableToggleLabel),
+    ).toBeInTheDocument();
+  });
+
+  it('shows a Property KPI and net equity when a property pair is tracked', async () => {
+    const base = buildSampleSnapshot();
+    const snapshot = buildSampleSnapshot({
+      categories: [
+        ...base.categories,
+        {
+          categoryId: 'CAT_PROPERTY',
+          type: 'Asset',
+          class: 'Property',
+          sign: 1,
+        },
+        {
+          categoryId: 'CAT_MORTGAGE',
+          type: 'Liability',
+          class: 'Property',
+          sign: -1,
+        },
+      ],
+      accounts: [
+        ...base.accounts,
+        {
+          accountId: 'HOME',
+          accountName: '1 High Street',
+          platform: 'None',
+          categoryId: 'CAT_PROPERTY',
+          currency: 'GBP',
+          pairId: 'PAIR_HOME',
+        },
+        {
+          accountId: 'MORT',
+          accountName: 'Mortgage',
+          platform: 'Bank',
+          categoryId: 'CAT_MORTGAGE',
+          currency: 'GBP',
+          pairId: 'PAIR_HOME',
+        },
+      ],
+      balances: [
+        ...base.balances,
+        {
+          date: '2026-03-10',
+          accountId: 'HOME',
+          balance: 400_000,
+          units: null,
+          mileage: null,
+        },
+        {
+          date: '2026-03-10',
+          accountId: 'MORT',
+          balance: 350_000,
+          units: null,
+          mileage: null,
+        },
+      ],
+    });
+    render(
+      <WmwOverview wmwClient={createClient({ initialSnapshot: snapshot })} />,
+    );
+
+    expect(
+      await screen.findByText(wmw.overview.kpiPropertyLabel),
+    ).toBeInTheDocument();
+    const table = screen.getByRole('table', {
+      name: wmw.overview.holdingsHeading,
+    });
+    expect(
+      within(table).getByRole('link', { name: '1 High Street' }),
+    ).toBeInTheDocument();
+    expect(
+      within(table).getByText('Asset £400,000 less liability £350,000'),
+    ).toBeInTheDocument();
   });
 
   describe('Refresh month selection', () => {
@@ -174,7 +277,13 @@ describe('WmwOverview', () => {
 
     function workbookWithApril() {
       const raw = createSampleWorkbookRaw();
-      raw.fact_Balances.push([sheetsSerial(2026, 4, 30), 'ACC_ISA', 11_000, '', '']);
+      raw.fact_Balances.push([
+        sheetsSerial(2026, 4, 30),
+        'ACC_ISA',
+        11_000,
+        '',
+        '',
+      ]);
       return createFixtureWorkbookSource(raw);
     }
 
@@ -186,7 +295,9 @@ describe('WmwOverview', () => {
         />,
       );
 
-      const slicer = await screen.findByLabelText(wmw.overview.monthSlicerLabel);
+      const slicer = await screen.findByLabelText(
+        wmw.overview.monthSlicerLabel,
+      );
       expect(slicer).toHaveValue('2026-03');
 
       await user.click(
@@ -194,9 +305,9 @@ describe('WmwOverview', () => {
       );
 
       await waitFor(() =>
-        expect(screen.getByLabelText(wmw.overview.monthSlicerLabel)).toHaveValue(
-          '2026-04',
-        ),
+        expect(
+          screen.getByLabelText(wmw.overview.monthSlicerLabel),
+        ).toHaveValue('2026-04'),
       );
     });
 
@@ -223,7 +334,9 @@ describe('WmwOverview', () => {
         />,
       );
 
-      const slicer = await screen.findByLabelText(wmw.overview.monthSlicerLabel);
+      const slicer = await screen.findByLabelText(
+        wmw.overview.monthSlicerLabel,
+      );
       await user.selectOptions(slicer, '2024-02');
       await user.click(
         screen.getByRole('button', { name: wmw.overview.refreshLabel }),
@@ -349,16 +462,13 @@ describe('WmwOverview', () => {
     });
     render(<WmwOverview wmwClient={client} />);
 
-    const warningsRegion = await screen.findByRole('status');
     expect(
-      within(warningsRegion).getByRole('heading', {
-        name: `${wmw.overview.warningsLabel} (1)`,
-      }),
+      await screen.findByText(`${wmw.overview.warningsLabel} (1)`),
     ).toBeInTheDocument();
     expect(
-      within(warningsRegion).getByText(wmw.overview.warningsDescription),
+      screen.getByText(wmw.overview.warningsDescription),
     ).toBeInTheDocument();
-    expect(within(warningsRegion).getByText(warningMessage)).toBeInTheDocument();
+    expect(screen.getByText(warningMessage)).toBeInTheDocument();
   });
 
   it('updates Refresh warnings after a successful Refresh from the Workbook', async () => {
@@ -379,21 +489,80 @@ describe('WmwOverview', () => {
     expect(
       await screen.findByRole('link', { name: 'Porsche Taycan 4S' }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole('status')).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(new RegExp(wmw.overview.warningsLabel)),
+    ).not.toBeInTheDocument();
 
     const user = userEvent.setup();
     await user.click(
       screen.getByRole('button', { name: wmw.overview.refreshLabel }),
     );
 
-    const warningsRegion = await screen.findByRole('status');
     expect(
-      within(warningsRegion).getByRole('heading', {
-        name: /Refresh warnings \(\d+\)/,
-      }),
+      await screen.findByText(/Refresh warnings \(\d+\)/),
     ).toBeInTheDocument();
     expect(
-      within(warningsRegion).getByText(/unknown Transaction_Type "Dividend"/i),
+      screen.getByText(/unknown Transaction_Type "Dividend"/i),
     ).toBeInTheDocument();
+  });
+
+  it('shows a skeleton while the Snapshot loads', () => {
+    const client = createClient();
+    render(<WmwOverview wmwClient={client} />);
+    expect(
+      screen.getByText(wmw.overview.loadingLabel, { selector: 'span' }),
+    ).toBeInTheDocument();
+  });
+
+  it('offers retry when the Snapshot cannot be loaded', async () => {
+    const user = userEvent.setup();
+    const client = createClient();
+    const getSnapshot = vi
+      .spyOn(client, 'getSnapshot')
+      .mockRejectedValueOnce(new Error('boom'));
+    render(<WmwOverview wmwClient={client} />);
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      wmw.overview.errorLabel,
+    );
+    await user.click(
+      screen.getByRole('button', { name: wmw.overview.retryLabel }),
+    );
+    expect(
+      await screen.findByRole('table', { name: wmw.overview.holdingsHeading }),
+    ).toBeInTheDocument();
+    expect(getSnapshot).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps the selected month in the URL and restores it', async () => {
+    const user = userEvent.setup();
+    const base = buildSampleSnapshot();
+    const snapshot = buildSampleSnapshot({
+      balances: [
+        ...base.balances,
+        {
+          date: '2024-02-01',
+          accountId: 'IBKR_ISA',
+          balance: 10_500,
+          units: null,
+          mileage: null,
+        },
+      ],
+    });
+    const { unmount } = render(
+      <WmwOverview wmwClient={createClient({ initialSnapshot: snapshot })} />,
+    );
+    const slicer = await screen.findByLabelText(wmw.overview.monthSlicerLabel);
+    await user.selectOptions(slicer, '2024-02');
+    expect(window.location.search).toContain('month=2024-02');
+    unmount();
+
+    render(
+      <WmwOverview wmwClient={createClient({ initialSnapshot: snapshot })} />,
+    );
+    expect(
+      await screen.findByLabelText(wmw.overview.monthSlicerLabel),
+    ).toHaveValue('2024-02');
+    window.history.replaceState(null, '', '/');
   });
 });
