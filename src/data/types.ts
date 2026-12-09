@@ -337,6 +337,27 @@ export interface WmwPageData {
     mwrDescription: string;
     loanToValueLabel: string;
   };
+  analysis: {
+    heading: string;
+    description: string;
+    empty: string;
+    flowsHeading: string;
+    flowsDescription: string;
+    flowsAria: string;
+    dragNote: string;
+    tableDriver: string;
+    tableHolding: string;
+    tableValue: string;
+    heatmapHeading: string;
+    heatmapDescription: string;
+    heatmapAria: string;
+    heatmapTotal: string;
+    heatmapNet: string;
+    multiplesHeading: string;
+    multiplesDescription: string;
+    multiplesChangeSuffix: string;
+    totalName: string;
+  };
   charts: {
     tableToggleLabel: string;
     filter: {

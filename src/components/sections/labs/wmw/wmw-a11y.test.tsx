@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from '@testing-library/react';
 import axe from 'axe-core';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { WmwAnalysis } from '@/components/sections/labs/wmw/wmw-analysis';
 import { WmwAccountDetail } from '@/components/sections/labs/wmw/wmw-account-detail';
 import { WmwNav } from '@/components/sections/labs/wmw/wmw-nav';
 import { WmwOverview } from '@/components/sections/labs/wmw/wmw-overview';
@@ -63,6 +64,17 @@ describe('WMW accessibility', () => {
       </WmwProvider>,
     );
     await screen.findByRole('heading', { level: 2, name: 'Porsche Taycan 4S' });
+    expect(await violationsIn(container)).toEqual([]);
+  });
+
+  it('Analysis has no structural WCAG violations', async () => {
+    const c = client();
+    const { container } = render(
+      <WmwProvider wmwClient={c}>
+        <WmwAnalysis />
+      </WmwProvider>,
+    );
+    await screen.findByRole('table', { name: wmw.analysis.heatmapAria });
     expect(await violationsIn(container)).toEqual([]);
   });
 });

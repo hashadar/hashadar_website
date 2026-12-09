@@ -89,3 +89,5 @@ _Avoid_: Finances_Account_ID as the v1 link, pair-by-name convention
 **Waterfall drivers**: each Account's month-on-month change lands in exactly one driver (net deposits and market for investable Accounts, debt paydown for liabilities, cash, asset values for the rest), so the steps always sum to the Net Worth change.
 
 **Pair analytics**: value, debt, equity, loan to value, depreciation per mile, loan paydown, quarterly equity growth (paydown versus price) and milestones are all derived from Balances (and Mileage) already in the Workbook.
+
+**Analysis page** (`/labs/wmw/analysis`): flows (a Sankey of the last 12 months, drivers into holdings), a month-by-holding change grid, and a sparkline per holding. Negative driver amounts (for example car depreciation) cannot be drawn as flows and are listed beneath instead. All figures come from the same drivers as the Overview waterfall, so the flows, the grid and the waterfall agree.
