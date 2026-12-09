@@ -194,8 +194,8 @@ describe('WmwOverview', () => {
       within(group).getByRole('button', { name: wmw.overview.period1y }),
     ).toHaveAttribute('aria-pressed', 'true');
     expect(
-      screen.getByText(wmw.overview.chartTableToggleLabel),
-    ).toBeInTheDocument();
+      screen.getAllByText(wmw.overview.chartTableToggleLabel).length,
+    ).toBeGreaterThan(0);
   });
 
   it('shows a Property KPI and net equity when a property pair is tracked', async () => {
@@ -564,5 +564,69 @@ describe('WmwOverview', () => {
       await screen.findByLabelText(wmw.overview.monthSlicerLabel),
     ).toHaveValue('2024-02');
     window.history.replaceState(null, '', '/');
+  });
+  it('switches a holding out and recalculates every figure', async () => {
+    const user = userEvent.setup();
+    render(<WmwOverview wmwClient={createClient()} />);
+    await screen.findByRole('table', { name: wmw.overview.holdingsHeading });
+    expect(screen.getAllByText('£53,000').length).toBeGreaterThan(0);
+
+    await user.click(screen.getByRole('button', { name: 'Include IBKR ISA' }));
+
+    expect(
+      screen.getByRole('button', { name: 'Include IBKR ISA' }),
+    ).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getAllByText('£30,000').length).toBeGreaterThan(0);
+    expect(screen.queryAllByText('£53,000')).toHaveLength(0);
+    expect(new URLSearchParams(window.location.search).get('hide')).toBe(
+      'IBKR_ISA',
+    );
+  });
+
+  it('restores hidden holdings from the URL and applies presets', async () => {
+    window.history.replaceState(null, '', '/?hide=IBKR_ISA');
+    const user = userEvent.setup();
+    render(<WmwOverview wmwClient={createClient()} />);
+    await screen.findByRole('table', { name: wmw.overview.holdingsHeading });
+    expect(
+      screen.getByRole('button', { name: 'Include IBKR ISA' }),
+    ).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(
+      screen.getByRole('button', { name: wmw.charts.filter.presets.all }),
+    );
+    expect(
+      screen.getByRole('button', { name: 'Include IBKR ISA' }),
+    ).toHaveAttribute('aria-pressed', 'true');
+    expect(new URLSearchParams(window.location.search).has('hide')).toBe(false);
+  });
+
+  it('keeps at least one holding in view', async () => {
+    const user = userEvent.setup();
+    render(<WmwOverview wmwClient={createClient()} />);
+    await screen.findByRole('table', { name: wmw.overview.holdingsHeading });
+    await user.click(
+      screen.getByRole('button', { name: wmw.charts.filter.presets.liquid }),
+    );
+    const chips = screen
+      .getAllByRole('button', { pressed: true })
+      .filter((b) => b.getAttribute('aria-label')?.startsWith('Include '));
+    expect(chips).toHaveLength(1);
+    expect(chips[0]).toBeDisabled();
+  });
+
+  it('shows the waterfall, treemap and class chart', async () => {
+    render(<WmwOverview wmwClient={createClient()} />);
+    await screen.findByRole('table', { name: wmw.overview.holdingsHeading });
+    expect(
+      screen.getByRole('heading', { name: wmw.charts.waterfall.heading }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('list', { name: wmw.charts.treemap.ariaLabel }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getAllByRole('img', { name: wmw.charts.classArea.ariaLabel })
+        .length,
+    ).toBeGreaterThan(0);
   });
 });

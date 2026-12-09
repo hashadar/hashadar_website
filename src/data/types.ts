@@ -337,6 +337,88 @@ export interface WmwPageData {
     mwrDescription: string;
     loanToValueLabel: string;
   };
+  charts: {
+    tableToggleLabel: string;
+    filter: {
+      heading: string;
+      presetsAriaLabel: string;
+      presets: Record<'all' | 'liquid' | 'exProperty' | 'exCrypto' | 'investable', string>;
+      toggleAriaLabel: string;
+      keepOneNote: string;
+      summary: string;
+    };
+    waterfall: {
+      heading: string;
+      description: string;
+      ariaLabel: string;
+      unavailable: string;
+      axisNote: string;
+      netChange: string;
+      tableDriver: string;
+      tableValue: string;
+      drivers: Record<'contributions' | 'market' | 'cash' | 'debt' | 'revaluation', string>;
+    };
+    treemap: {
+      heading: string;
+      description: string;
+      ariaLabel: string;
+      ofTotal: string;
+      empty: string;
+      tableHolding: string;
+      tableValue: string;
+      tableShare: string;
+    };
+    classArea: {
+      ariaLabel: string;
+      modeAriaLabel: string;
+      modeClass: string;
+      modeTotal: string;
+      tableMonth: string;
+      tableTotal: string;
+    };
+    pair: {
+      seriesValue: string;
+      seriesDebt: string;
+      seriesMortgage: string;
+      seriesEquity: string;
+      seriesPaydown: string;
+      seriesPrice: string;
+      kpiLtv: string;
+      kpiValueLost: string;
+      kpiPerMile: string;
+      kpiPerMileNote: string;
+      kpiEquity12m: string;
+      bandHeading: string;
+      bandDescriptionLines: string;
+      bandDescriptionStack: string;
+      bandAriaLabel: string;
+      retainedHeading: string;
+      retainedDescription: string;
+      retainedAriaLabel: string;
+      mileageHeading: string;
+      mileageDescription: string;
+      mileageAriaLabel: string;
+      mileageColumn: string;
+      paydownHeading: string;
+      paydownDescription: string;
+      paydownAriaLabel: string;
+      leftLabel: string;
+      repaidLabel: string;
+      pacingNote: string;
+      ltvHeading: string;
+      ltvDescription: string;
+      ltvAriaLabel: string;
+      attributionHeading: string;
+      attributionDescription: string;
+      attributionAriaLabel: string;
+      attributionEmpty: string;
+      milestonesHeading: string;
+      milestonesEmpty: string;
+      milestoneEquity: string;
+      milestoneLtv: string;
+      rawHeading: string;
+    };
+  };
 }
 
 export interface JobOsPageData {

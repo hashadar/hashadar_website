@@ -170,5 +170,99 @@
     "mwrHeading": "MWR",
     "mwrDescription": "Annualised money-weighted return for YTD, 1Y, and Max. Periods without mid-window Cashflows use opening and closing Balance only.",
     "loanToValueLabel": "Loan to value"
+  },
+  "charts": {
+    "tableToggleLabel": "View as table",
+    "filter": {
+      "heading": "Holdings in view",
+      "presetsAriaLabel": "Saved views",
+      "presets": {
+        "all": "All",
+        "liquid": "Liquid only",
+        "exProperty": "Ex-property",
+        "exCrypto": "Ex-crypto",
+        "investable": "Investable"
+      },
+      "toggleAriaLabel": "Include {name}",
+      "keepOneNote": "At least one holding stays in view.",
+      "summary": "{shown} of {total} holdings in view. Every figure on this page follows the selection."
+    },
+    "waterfall": {
+      "heading": "What moved net worth",
+      "description": "{from} to {to}. Each driver's share of the change.",
+      "ariaLabel": "Net worth bridge by driver",
+      "unavailable": "No earlier month to compare with.",
+      "axisNote": "The axis does not start at zero.",
+      "netChange": "Net change",
+      "tableDriver": "Driver",
+      "tableValue": "Change",
+      "drivers": {
+        "contributions": "Net deposits",
+        "market": "Market",
+        "cash": "Cash",
+        "debt": "Debt paydown",
+        "revaluation": "Asset values"
+      }
+    },
+    "treemap": {
+      "heading": "Where it sits",
+      "description": "Tile area is net value. Colour is asset class. Pairs count net.",
+      "ariaLabel": "Holdings by net value",
+      "ofTotal": "of total",
+      "empty": "Nothing with a positive value in view.",
+      "tableHolding": "Holding",
+      "tableValue": "Value",
+      "tableShare": "Share"
+    },
+    "classArea": {
+      "ariaLabel": "Net worth by asset class over time",
+      "modeAriaLabel": "Chart view",
+      "modeClass": "By class",
+      "modeTotal": "Total",
+      "tableMonth": "Month",
+      "tableTotal": "Total"
+    },
+    "pair": {
+      "seriesValue": "Value",
+      "seriesDebt": "Loan",
+      "seriesMortgage": "Mortgage",
+      "seriesEquity": "Equity",
+      "seriesPaydown": "Paydown",
+      "seriesPrice": "Price change",
+      "kpiLtv": "Loan to value",
+      "kpiValueLost": "Value lost per month",
+      "kpiPerMile": "Depreciation per mile",
+      "kpiPerMileNote": "Value lost over miles driven",
+      "kpiEquity12m": "Equity, last 12 months",
+      "bandHeading": "Value, loan and equity",
+      "bandDescriptionLines": "The gap between the lines is the equity you own.",
+      "bandDescriptionStack": "The whole area is the value. Grey is what you owe, green is your equity.",
+      "bandAriaLabel": "Value, loan and equity over time",
+      "retainedHeading": "Value retained",
+      "retainedDescription": "Share of the first recorded value.",
+      "retainedAriaLabel": "Value retained over time",
+      "mileageHeading": "Value against mileage",
+      "mileageDescription": "One dot per month. The dashed line is the trend.",
+      "mileageAriaLabel": "Value against odometer reading",
+      "mileageColumn": "Mileage",
+      "paydownHeading": "Loan paydown",
+      "paydownDescription": "Monthly reduction in the balance, last 12 months.",
+      "paydownAriaLabel": "Monthly loan paydown",
+      "leftLabel": "{amount} left",
+      "repaidLabel": "{pct} repaid",
+      "pacingNote": "About {months} months to clear at {amount} a month.",
+      "ltvHeading": "Loan to value",
+      "ltvDescription": "Loan as a share of value. Lower is safer.",
+      "ltvAriaLabel": "Loan to value over time",
+      "attributionHeading": "Where equity growth came from",
+      "attributionDescription": "Per quarter: paying the loan down versus the asset changing in value.",
+      "attributionAriaLabel": "Quarterly equity growth by source",
+      "attributionEmpty": "Not enough history for quarterly figures yet.",
+      "milestonesHeading": "Milestones",
+      "milestonesEmpty": "No milestones crossed yet.",
+      "milestoneEquity": "Equity passed {amount}",
+      "milestoneLtv": "Loan to value fell below {pct}",
+      "rawHeading": "Raw balances by account"
+    }
   }
 }

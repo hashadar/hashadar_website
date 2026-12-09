@@ -37,6 +37,18 @@
   --wmw-loss: #b91c1c;
   --wmw-muted: #666666;
   --wmw-accent: #047857;
+
+  /* WMW lab: asset-class palette (fill) and the text colour that sits on it. */
+  --wmw-class-1: #171717;
+  --wmw-on-class-1: #ffffff;
+  --wmw-class-2: #047857;
+  --wmw-on-class-2: #ffffff;
+  --wmw-class-3: #5fae92;
+  --wmw-on-class-3: #171717;
+  --wmw-class-4: #a3a3a3;
+  --wmw-on-class-4: #171717;
+  --wmw-class-5: #d4d4d4;
+  --wmw-on-class-5: #171717;
 }
 
 .dark {
@@ -51,6 +63,17 @@
   --wmw-loss: #f87171;
   --wmw-muted: #a3a3a3;
   --wmw-accent: #34d399;
+
+  --wmw-class-1: #fafafa;
+  --wmw-on-class-1: #0a0a0a;
+  --wmw-class-2: #34d399;
+  --wmw-on-class-2: #0a0a0a;
+  --wmw-class-3: #1f7a5e;
+  --wmw-on-class-3: #ffffff;
+  --wmw-class-4: #737373;
+  --wmw-on-class-4: #ffffff;
+  --wmw-class-5: #404040;
+  --wmw-on-class-5: #ffffff;
 }
 
 body {
