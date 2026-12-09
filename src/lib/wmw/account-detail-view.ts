@@ -23,7 +23,7 @@ import type {
   WmwSnapshot,
 } from '@/lib/wmw/types';
 
-const MWR_PERIODS: MwrPeriod[] = ['YTD', '1Y', 'Max'];
+const MWR_PERIODS: MwrPeriod[] = ['YTD', '3M', '1Y', 'Max'];
 
 export type WmwAccountBalancePoint = {
   date: string;
