@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { Button, Heading, Text } from '@/components/ui';
-import { WmwAllocationBar } from '@/components/sections/labs/wmw/wmw-allocation-bar';
+import { WmwClassArea } from '@/components/sections/labs/wmw/wmw-class-area';
+import { WmwFilterBar } from '@/components/sections/labs/wmw/wmw-filter-bar';
 import { WmwHoldingsTable } from '@/components/sections/labs/wmw/wmw-holdings-table';
 import { WmwKpiStrip } from '@/components/sections/labs/wmw/wmw-kpi-strip';
 import { WmwMovers } from '@/components/sections/labs/wmw/wmw-movers';
@@ -10,6 +11,8 @@ import {
   useWmwData,
   withWmwData,
 } from '@/components/sections/labs/wmw/wmw-provider';
+import { WmwTreemap } from '@/components/sections/labs/wmw/wmw-treemap';
+import { WmwWaterfallChart } from '@/components/sections/labs/wmw/wmw-waterfall';
 import { WmwSeriesChart } from '@/components/sections/labs/wmw/wmw-series-chart';
 import { WmwOverviewSkeleton } from '@/components/sections/labs/wmw/wmw-skeleton';
 import { momDeltaClassName } from '@/components/sections/labs/wmw/wmw-dense-table';
@@ -28,12 +31,23 @@ import {
   sliceHistoryByPeriod,
   type WmwPeriod,
 } from '@/lib/wmw/overview-view';
+import {
+  applyExclusions,
+  excludedForPreset,
+  listHoldings,
+  matchPreset,
+  sanitiseExclusions,
+  type WmwPreset,
+} from '@/lib/wmw/selection';
+import { buildWmwWaterfall } from '@/lib/wmw/waterfall';
 import type { CalendarMonth } from '@/lib/wmw/types';
 import { cn } from '@/lib/utils';
 
 const PERIODS: WmwPeriod[] = ['1Y', '3Y', 'Max'];
 const MONTH_PARAM = 'month';
 const MONTH_PATTERN = /^\d{4}-\d{2}$/;
+const HIDE_PARAM = 'hide';
+type ChartMode = 'class' | 'total';
 
 export type WmwOverviewProps = {
   /** Injectable facade for Vitest; defaults to Amplify-backed client. */
@@ -52,6 +66,22 @@ function writeMonthToUrl(month: CalendarMonth | null) {
   const url = new URL(window.location.href);
   if (month) url.searchParams.set(MONTH_PARAM, month);
   else url.searchParams.delete(MONTH_PARAM);
+  window.history.replaceState(window.history.state, '', url);
+}
+
+/** Hidden holdings live in the URL (`?hide=ID,ID`) so a view can be shared. */
+function readHiddenFromUrl(): string[] {
+  if (typeof window === 'undefined') return [];
+  const value = new URLSearchParams(window.location.search).get(HIDE_PARAM);
+  return value ? value.split(',').filter(Boolean) : [];
+}
+
+function writeHiddenToUrl(ids: Iterable<string>) {
+  if (typeof window === 'undefined') return;
+  const url = new URL(window.location.href);
+  const list = [...ids];
+  if (list.length) url.searchParams.set(HIDE_PARAM, list.join(','));
+  else url.searchParams.delete(HIDE_PARAM);
   window.history.replaceState(window.history.state, '', url);
 }
 
@@ -82,6 +112,8 @@ function WmwOverviewInner() {
   const [selectedMonth, setSelectedMonthState] = useState<CalendarMonth | null>(
     () => readMonthFromUrl(),
   );
+  const [hiddenIds, setHiddenIds] = useState<string[]>(() => readHiddenFromUrl());
+  const [chartMode, setChartMode] = useState<ChartMode>('class');
   const [accountQuery, setAccountQuery] = useState('');
   const [period, setPeriod] = useState<WmwPeriod>('Max');
   const [now, setNow] = useState(() => Date.now());
@@ -105,18 +137,96 @@ function WmwOverviewInner() {
     writeMonthToUrl(month);
   }
 
-  // Derived in memory from the shared Snapshot; searching never re-reads it.
-  const view = useMemo(
+  // Everything below derives in memory from the shared Snapshot and the
+  // selected holdings; switching holdings never re-reads the Workbook.
+  const holdings = useMemo(() => (snapshot ? listHoldings(snapshot) : []), [snapshot]);
+  const excluded = useMemo(
+    () => sanitiseExclusions(holdings, hiddenIds),
+    [holdings, hiddenIds],
+  );
+  const scopedSnapshot = useMemo(
+    () => (snapshot ? applyExclusions(snapshot, excluded) : null),
+    [snapshot, excluded],
+  );
+  const fullView = useMemo(
     () => (snapshot ? buildWmwOverviewView(snapshot, { selectedMonth }) : null),
     [snapshot, selectedMonth],
+  );
+  const view = useMemo(
+    () =>
+      scopedSnapshot
+        ? buildWmwOverviewView(scopedSnapshot, { selectedMonth })
+        : null,
+    [scopedSnapshot, selectedMonth],
+  );
+  const snapshotForRows = scopedSnapshot;
+
+  const colorIndexByClass = useMemo(() => {
+    const map = new Map<string, number>();
+    (fullView?.classRows ?? []).forEach((row, i) => map.set(row.class, i));
+    return map;
+  }, [fullView]);
+
+  const filterHoldings = useMemo(() => {
+    const valueById = new Map(
+      (fullView?.accountRows ?? []).map((row) => [row.accountId, row]),
+    );
+    return holdings.map((holding) => {
+      const row = valueById.get(holding.id);
+      return {
+        id: holding.id,
+        name: holding.name,
+        valueLabel: row ? formatGbp(row.contribution) : '',
+        colorIndex: colorIndexByClass.get(holding.class) ?? 0,
+      };
+    });
+  }, [holdings, fullView, colorIndexByClass]);
+
+  const activePreset = useMemo(() => matchPreset(holdings, excluded), [holdings, excluded]);
+
+  function commitHidden(next: Iterable<string>) {
+    const list = [...next];
+    setHiddenIds(list);
+    writeHiddenToUrl(list);
+  }
+  function toggleHolding(id: string) {
+    const next = new Set(excluded);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    commitHidden(next);
+  }
+  function applyPreset(preset: WmwPreset) {
+    commitHidden(excludedForPreset(holdings, preset));
+  }
+
+  const waterfall = useMemo(
+    () =>
+      scopedSnapshot && view?.selectedMonth
+        ? buildWmwWaterfall(scopedSnapshot, view.selectedMonth)
+        : null,
+    [scopedSnapshot, view],
+  );
+  const treemapHoldings = useMemo(
+    () =>
+      (view?.accountRows ?? []).map((row) => ({
+        id: row.accountId,
+        name: row.accountName,
+        value: row.contribution,
+        colorIndex: colorIndexByClass.get(row.class) ?? 0,
+      })),
+    [view, colorIndexByClass],
+  );
+  const classHistoryPoints = useMemo(
+    () => (view ? sliceHistoryByPeriod(view.classHistory, period) : []),
+    [view, period],
   );
 
   const filteredRows = useMemo(() => {
     if (!view) return [];
-    if (!accountQuery.trim() || !snapshot) return view.accountRows;
-    return buildWmwOverviewView(snapshot, { selectedMonth, accountQuery })
+    if (!accountQuery.trim() || !snapshotForRows) return view.accountRows;
+    return buildWmwOverviewView(snapshotForRows, { selectedMonth, accountQuery })
       .accountRows;
-  }, [view, snapshot, selectedMonth, accountQuery]);
+  }, [view, snapshotForRows, selectedMonth, accountQuery]);
 
   const movers = useMemo(
     () => (view ? buildWmwMovers(view.accountRows) : { up: [], down: [] }),
@@ -159,13 +269,6 @@ function WmwOverviewInner() {
       : { delta: null, pct: null };
   const monthOptions = view?.months ?? [];
   const warnings = view?.warnings ?? [];
-
-  const allocationSlices = view
-    ? view.classRows.map((row) => ({
-        label: row.class,
-        value: row.contribution,
-      }))
-    : [];
 
   return (
     <div className="space-y-7">
@@ -268,6 +371,14 @@ function WmwOverviewInner() {
         </div>
       ) : (
         <>
+          <WmwFilterBar
+            holdings={filterHoldings}
+            excluded={excluded}
+            activePreset={activePreset}
+            onToggle={toggleHolding}
+            onPreset={applyPreset}
+          />
+
           <section aria-labelledby="wmw-hero-heading" className="space-y-4">
             <div className="flex flex-wrap items-end justify-between gap-3">
               <div>
@@ -353,10 +464,41 @@ function WmwOverviewInner() {
               </div>
             </div>
 
+            <div
+              role="group"
+              aria-label={wmw.charts.classArea.modeAriaLabel}
+              className="flex gap-4 font-body text-xs"
+            >
+              {(['class', 'total'] as const).map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={chartMode === mode}
+                  onClick={() => setChartMode(mode)}
+                  className={cn(
+                    'border-b pb-0.5 transition-colors',
+                    chartMode === mode
+                      ? 'border-[var(--foreground)] font-medium text-[var(--foreground)]'
+                      : 'border-transparent text-[var(--wmw-muted)] hover:text-[var(--foreground)]',
+                  )}
+                >
+                  {mode === 'class'
+                    ? wmw.charts.classArea.modeClass
+                    : wmw.charts.classArea.modeTotal}
+                </button>
+              ))}
+            </div>
+
             {chartPoints.length === 0 ? (
               <Text variant="muted" className="!text-[var(--wmw-muted)] text-sm">
                 {copy.historyEmptyLabel}
               </Text>
+            ) : chartMode === 'class' ? (
+              <WmwClassArea
+                history={classHistoryPoints}
+                markerMonth={view.selectedMonth}
+                colorIndexByClass={colorIndexByClass}
+              />
             ) : (
               <WmwSeriesChart
                 points={chartPoints.map((p) => ({
@@ -387,21 +529,29 @@ function WmwOverviewInner() {
             />
           ) : null}
 
-          <section
-            aria-labelledby="wmw-allocation-heading"
-            className="space-y-2"
-          >
-            <h3
-              id="wmw-allocation-heading"
-              className="font-body text-sm font-medium text-[var(--foreground)]"
-            >
-              {copy.allocationHeading}
-            </h3>
-            <WmwAllocationBar
-              slices={allocationSlices}
-              ariaLabel={copy.allocationAriaLabel}
-            />
-          </section>
+          <div className="grid gap-x-10 gap-y-8 lg:grid-cols-2">
+            <section aria-labelledby="wmw-waterfall-heading" className="space-y-3 border-t border-[var(--border)] pt-4">
+              <h3
+                id="wmw-waterfall-heading"
+                className="font-body text-sm font-medium text-[var(--foreground)]"
+              >
+                {wmw.charts.waterfall.heading}
+              </h3>
+              <WmwWaterfallChart data={waterfall} />
+            </section>
+            <section aria-labelledby="wmw-treemap-heading" className="space-y-3 border-t border-[var(--border)] pt-4">
+              <h3
+                id="wmw-treemap-heading"
+                className="font-body text-sm font-medium text-[var(--foreground)]"
+              >
+                {wmw.charts.treemap.heading}
+              </h3>
+              <p className="font-body text-xs text-[var(--wmw-muted)]">
+                {wmw.charts.treemap.description}
+              </p>
+              <WmwTreemap holdings={treemapHoldings} />
+            </section>
+          </div>
 
           <WmwMovers up={movers.up} down={movers.down} />
 

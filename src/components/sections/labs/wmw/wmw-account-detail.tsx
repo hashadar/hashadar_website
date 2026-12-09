@@ -30,6 +30,7 @@ import {
   formatQuantity,
 } from '@/lib/wmw/format';
 import { buildWmwAccountDetailView } from '@/lib/wmw/account-detail-view';
+import { buildPairAnalytics } from '@/lib/wmw/pair-analytics';
 import { cn } from '@/lib/utils';
 
 export type WmwAccountDetailProps = {
@@ -54,6 +55,10 @@ function WmwAccountDetailInner({ accountId }: { accountId: string }) {
         : null,
     [status, snapshot, accountId],
   );
+  const pairAnalytics = useMemo(() => {
+    if (!snapshot || !view || view.status !== 'ready' || !view.pair) return null;
+    return buildPairAnalytics(snapshot, view.pair.pairId);
+  }, [snapshot, view]);
   const neighbours = useMemo(() => {
     if (!snapshot) return { previous: null, next: null };
     const groups = partitionAccountsByActivity(snapshot);
@@ -102,7 +107,12 @@ function WmwAccountDetailInner({ accountId }: { accountId: string }) {
 
   if (view.pair) {
     return (
-      <WmwPairDetail view={view} pair={view.pair} neighbours={neighbours} />
+      <WmwPairDetail
+        view={view}
+        pair={view.pair}
+        neighbours={neighbours}
+        analytics={pairAnalytics}
+      />
     );
   }
 

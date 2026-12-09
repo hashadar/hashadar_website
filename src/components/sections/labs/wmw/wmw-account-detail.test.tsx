@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { WmwAccountDetail } from '@/components/sections/labs/wmw/wmw-account-detail';
 import { wmw } from '@/data';
 import { createWmw } from '@/lib/wmw/facade';
+import { buildChartsSnapshot } from '@/lib/wmw/charts-lib.test-helpers';
 import { buildSampleSnapshot } from '@/lib/wmw/fixtures/sample-snapshot';
 import { createSampleWorkbookRaw } from '@/lib/wmw/fixtures/sample-workbook';
 import { createMemoryWmwSnapshotStore } from '@/lib/wmw/snapshot-store';
@@ -52,6 +53,28 @@ describe('WmwAccountDetail', () => {
     ).toHaveAttribute('href', '/labs/wmw');
   });
 
+  it('shows property panels for a house and mortgage pair', async () => {
+    render(
+      <WmwAccountDetail
+        accountId="HOME"
+        wmwClient={createClient(buildChartsSnapshot())}
+      />,
+    );
+    await screen.findByRole('heading', { level: 2, name: 'HOME' });
+    for (const heading of [
+      wmw.charts.pair.bandHeading,
+      wmw.charts.pair.ltvHeading,
+      wmw.charts.pair.attributionHeading,
+      wmw.charts.pair.milestonesHeading,
+    ]) {
+      expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
+    }
+    expect(screen.queryByText(wmw.charts.pair.mileageHeading)).toBeNull();
+    expect(
+      screen.getByText('Loan to value fell below 80.0%'),
+    ).toBeInTheDocument();
+  });
+
   it('renders one combined page for the paired car and loan', async () => {
     const client = createClient(
       buildSampleSnapshot({
@@ -83,9 +106,17 @@ describe('WmwAccountDetail', () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole('img', {
-        name: wmw.accountDetail.pairEquityChartAriaLabel,
+        name: wmw.charts.pair.bandAriaLabel,
       }),
     ).toBeInTheDocument();
+    // Vehicle panels: depreciation curve, value against mileage, loan paydown.
+    for (const heading of [
+      wmw.charts.pair.retainedHeading,
+      wmw.charts.pair.mileageHeading,
+      wmw.charts.pair.paydownHeading,
+    ]) {
+      expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
+    }
 
     // Car value, Mileage, and loan Balance history
     expect(
