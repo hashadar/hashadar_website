@@ -8,6 +8,7 @@ import {
   WmwCashflowSummary,
 } from '@/components/sections/labs/wmw/wmw-account-detail-parts';
 import { momDeltaClassName } from '@/components/sections/labs/wmw/wmw-dense-table';
+import { Metric, Section } from '@/components/sections/labs/wmw/wmw-detail-blocks';
 import { WmwPairSubline } from '@/components/sections/labs/wmw/wmw-pair-subline';
 import { fillTemplate } from '@/components/sections/labs/wmw/wmw-chart-kit';
 import {
@@ -122,44 +123,6 @@ function LegSeries({ leg }: { leg: WmwPairLegDetail }) {
 
 function pct(value: number): string {
   return formatAnnualisedRate(value);
-}
-
-function Metric({ label, value, note }: { label: string; value: string; note?: string }) {
-  return (
-    <div className="min-w-0 border-t border-[var(--border)] pt-2">
-      <dt className="font-body text-xs text-[var(--wmw-muted)]">{label}</dt>
-      <dd className="mt-0.5 font-mono text-lg tabular-nums text-[var(--foreground)] sm:text-xl">
-        {value}
-        {note ? (
-          <span className="block font-body text-xs text-[var(--wmw-muted)]">
-            {note}
-          </span>
-        ) : null}
-      </dd>
-    </div>
-  );
-}
-
-function Section({
-  heading,
-  description,
-  children,
-}: {
-  heading: string;
-  description?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <section className="min-w-0 space-y-2 border-t border-[var(--border)] pt-3">
-      <h3 className="font-body text-sm font-medium text-[var(--foreground)]">
-        {heading}
-      </h3>
-      {description ? (
-        <p className="font-body text-xs text-[var(--wmw-muted)]">{description}</p>
-      ) : null}
-      {children}
-    </section>
-  );
 }
 
 function milestoneText(
