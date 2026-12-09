@@ -20,7 +20,7 @@ export function WmwPairSubline({
   return (
     <span
       className={cn(
-        'block font-body text-xs text-[var(--mono-500)]',
+        'block font-body text-xs text-[var(--wmw-muted)]',
         className,
       )}
     >

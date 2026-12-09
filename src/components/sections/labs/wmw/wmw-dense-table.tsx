@@ -37,7 +37,7 @@ export function WmwDenseTable({
                 key={column.label}
                 scope="col"
                 className={cn(
-                  'px-2 py-1.5 font-body text-[0.65rem] font-medium uppercase tracking-[0.08em] text-[var(--mono-500)] first:pl-0 last:pr-0',
+                  'px-2 py-1.5 font-body text-[0.65rem] font-medium uppercase tracking-[0.08em] text-[var(--wmw-muted)] first:pl-0 last:pr-0',
                   column.align === 'right' && 'text-right',
                 )}
               >
@@ -51,7 +51,7 @@ export function WmwDenseTable({
             <tr>
               <td
                 colSpan={normalised.length}
-                className="px-0 py-4 font-body text-sm text-[var(--mono-500)]"
+                className="px-0 py-4 font-body text-sm text-[var(--wmw-muted)]"
               >
                 {empty}
               </td>
@@ -112,10 +112,10 @@ export function WmwDenseCell({
 /** Gradated MoM colour: green up, red down, muted flat/missing. */
 export function momDeltaClassName(delta: number | null): string {
   if (delta === null || delta === 0) {
-    return 'text-[var(--mono-500)]';
+    return 'text-[var(--wmw-muted)]';
   }
   if (delta > 0) {
-    return 'text-[color-mix(in_oklab,#15803d_85%,var(--foreground))]';
+    return 'text-[var(--wmw-gain)]';
   }
-  return 'text-[color-mix(in_oklab,#b91c1c_85%,var(--foreground))]';
+  return 'text-[var(--wmw-loss)]';
 }

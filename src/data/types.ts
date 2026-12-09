@@ -187,6 +187,14 @@ export interface WmwPageData {
       accountsEmptyLabel: string;
       inactiveAccountsGroupLabel: string;
       inactiveAccountsEmptyLabel: string;
+      searchLabel: string;
+      searchPlaceholder: string;
+      noMatchLabel: string;
+      mobileOpenLabel: string;
+      mobileCloseLabel: string;
+      previousAccountLabel: string;
+      nextAccountLabel: string;
+      breadcrumbOverviewLabel: string;
       items: Array<{ id: string; label: string; href: string }>;
     };
   };
@@ -239,6 +247,37 @@ export interface WmwPageData {
     periodYtd: string;
     period1y: string;
     periodMax: string;
+    retryLabel: string;
+    refreshedLabel: string;
+    updatedLabel: string;
+    periodSelectorAriaLabel: string;
+    period3y: string;
+    heroChangeLabel: string;
+    allocationHeading: string;
+    allocationAriaLabel: string;
+    moversHeading: string;
+    moversUpLabel: string;
+    moversDownLabel: string;
+    moversEmptyLabel: string;
+    holdingsHeading: string;
+    kpiPropertyLabel: string;
+    warningsChipLabel: string;
+    warningsChipOne: string;
+    sortAriaLabel: string;
+    sortByName: string;
+    sortByValue: string;
+    sortByPct: string;
+    sortByMom: string;
+    expandClassLabel: string;
+    collapseClassLabel: string;
+    noSearchResultsLabel: string;
+    searchResultsLabel: string;
+    chartTableToggleLabel: string;
+    chartTablePeriodHeader: string;
+    chartTableValueHeader: string;
+    upLabel: string;
+    downLabel: string;
+    unchangedLabel: string;
     mwrReasons: {
       'not-investable': string;
       'account-not-found': string;
@@ -296,6 +335,7 @@ export interface WmwPageData {
     legLiabilityLabel: string;
     mwrHeading: string;
     mwrDescription: string;
+    loanToValueLabel: string;
   };
 }
 

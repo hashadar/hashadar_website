@@ -13,3 +13,5 @@ Paired Accounts are therefore presented as one **net position** by default, with
 - **The Net/Gross choice is per-visit state**, defaulting to Net. It is not persisted in the URL or storage.
 
 Rejected: a manually netted Account in the Workbook (loses the leg detail and double-handles data), a new Workbook tab or columns (breaks the frozen contract), and ingest-time netting (hides Gross and couples storage to presentation). Validation of malformed pairs (one leg, two assets, two liabilities) is a separate follow-up.
+
+**Update (WMW UI overhaul, epic #325):** the lab no longer offers the Gross view. Net is the only presentation, so the per-visit Net/Gross state described above is gone from the UI. The `basis: 'gross'` option stays in `buildWmwOverviewView` and its tests as a derived view, so the model is unchanged. Property plus mortgage uses this same pairing (`CAT_PROPERTY` and `CAT_MORTGAGE`, shared Pair ID, whole house and whole loan counted); it adds a Property KPI and a loan-to-value line on the pair detail page.

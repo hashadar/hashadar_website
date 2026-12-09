@@ -1,8 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { Heading, Text } from '@/components/ui';
+import { useMemo, useState } from 'react';
+import { Button, Heading, Text } from '@/components/ui';
+import {
+  useWmwData,
+  withWmwData,
+} from '@/components/sections/labs/wmw/wmw-provider';
+import { WmwDetailSkeleton } from '@/components/sections/labs/wmw/wmw-skeleton';
+import { partitionAccountsByActivity } from '@/lib/wmw/account-activity';
 import { momDeltaClassName } from '@/components/sections/labs/wmw/wmw-dense-table';
 import {
   formatSignedGbp,
@@ -23,11 +29,7 @@ import {
   formatMileage,
   formatQuantity,
 } from '@/lib/wmw/format';
-import {
-  buildWmwAccountDetailView,
-  type WmwAccountDetailView,
-} from '@/lib/wmw/account-detail-view';
-import { getDefaultWmw } from '@/lib/wmw-default';
+import { buildWmwAccountDetailView } from '@/lib/wmw/account-detail-view';
 import { cn } from '@/lib/utils';
 
 export type WmwAccountDetailProps = {
@@ -36,58 +38,47 @@ export type WmwAccountDetailProps = {
   wmwClient?: WmwFacade;
 };
 
-type LoadState = 'loading' | 'ready' | 'error';
 type SeriesView = 'balance' | 'performance';
 
 const SERIES_VIEWS: SeriesView[] = ['balance', 'performance'];
 
-export function WmwAccountDetail({
-  accountId,
-  wmwClient,
-}: WmwAccountDetailProps) {
+function WmwAccountDetailInner({ accountId }: { accountId: string }) {
   const copy = wmw.accountDetail;
-  const [loadState, setLoadState] = useState<LoadState>('loading');
-  const [view, setView] = useState<WmwAccountDetailView | null>(null);
+  const { snapshot, status, retry } = useWmwData();
   const [seriesView, setSeriesView] = useState<SeriesView>('balance');
-  const [defaultClient, setDefaultClient] = useState<WmwFacade | null>(null);
-  const client = wmwClient ?? defaultClient;
 
-  useEffect(() => {
-    if (wmwClient) return;
-    let cancelled = false;
-    void (async () => {
-      const resolved = await getDefaultWmw();
-      if (!cancelled) setDefaultClient(resolved);
-    })();
-    return () => {
-      cancelled = true;
+  const view = useMemo(
+    () =>
+      status === 'ready'
+        ? buildWmwAccountDetailView(snapshot, accountId)
+        : null,
+    [status, snapshot, accountId],
+  );
+  const neighbours = useMemo(() => {
+    if (!snapshot) return { previous: null, next: null };
+    const groups = partitionAccountsByActivity(snapshot);
+    const ordered = [...groups.active, ...groups.inactive];
+    const index = ordered.findIndex((a) => a.accountId === accountId);
+    if (index === -1) return { previous: null, next: null };
+    return {
+      previous: ordered[index - 1] ?? null,
+      next: ordered[index + 1] ?? null,
     };
-  }, [wmwClient]);
+  }, [snapshot, accountId]);
 
-  useEffect(() => {
-    if (!client) return;
-    let cancelled = false;
-    void (async () => {
-      try {
-        const snapshot = await client.getSnapshot();
-        if (cancelled) return;
-        setView(buildWmwAccountDetailView(snapshot, accountId));
-        setLoadState('ready');
-      } catch {
-        if (!cancelled) setLoadState('error');
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [client, accountId]);
-
-  if (loadState === 'loading' || !client) {
-    return <Text variant="muted">{copy.loadingLabel}</Text>;
+  if (status === 'loading') {
+    return <WmwDetailSkeleton label={copy.loadingLabel} />;
   }
 
-  if (loadState === 'error') {
-    return <Text variant="muted">{copy.errorLabel}</Text>;
+  if (status === 'error') {
+    return (
+      <div role="alert" className="max-w-md space-y-3">
+        <Text variant="muted" className="!text-[var(--wmw-muted)]">{copy.errorLabel}</Text>
+        <Button type="button" variant="outline" size="xs" onClick={retry}>
+          {wmw.overview.retryLabel}
+        </Button>
+      </div>
+    );
   }
 
   if (!view || view.status === 'not-found') {
@@ -96,7 +87,7 @@ export function WmwAccountDetail({
         <Heading size="sm" as="h2">
           {copy.notFoundHeading}
         </Heading>
-        <Text variant="muted" className="text-sm">
+        <Text variant="muted" className="!text-[var(--wmw-muted)] text-sm">
           {copy.notFoundDescription}
         </Text>
         <Link
@@ -110,7 +101,9 @@ export function WmwAccountDetail({
   }
 
   if (view.pair) {
-    return <WmwPairDetail view={view} pair={view.pair} />;
+    return (
+      <WmwPairDetail view={view} pair={view.pair} neighbours={neighbours} />
+    );
   }
 
   const periodLabel = (value: 'YTD' | '1Y' | 'Max') => {
@@ -129,13 +122,14 @@ export function WmwAccountDetail({
       <WmwAccountDetailHeader
         name={view.account.accountName}
         asOf={view.asOf}
+        neighbours={neighbours}
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
         <div className="min-w-0 space-y-4">
           <section className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <p className="font-body text-[0.65rem] uppercase tracking-[0.08em] text-[var(--mono-500)]">
+              <p className="font-body text-[0.65rem] uppercase tracking-[0.08em] text-[var(--wmw-muted)]">
                 {copy.latestBalanceLabel}
               </p>
               <p className="mt-0.5 font-mono text-2xl tabular-nums text-[var(--foreground)]">
@@ -164,16 +158,16 @@ export function WmwAccountDetail({
 
             {view.investable ? (
               <div className="sm:text-right">
-                <p className="font-body text-[0.65rem] uppercase tracking-[0.08em] text-[var(--mono-500)]">
+                <p className="font-body text-[0.65rem] uppercase tracking-[0.08em] text-[var(--wmw-muted)]">
                   {copy.mwrHeading}
                 </p>
                 <p className="mt-1 font-mono text-sm tabular-nums text-[var(--foreground)]">
                   {view.mwr.map((row, index) => (
                     <span key={row.period}>
                       {index > 0 ? (
-                        <span className="mx-1.5 text-[var(--mono-400)]">·</span>
+                        <span className="mx-1.5 text-[var(--wmw-muted)]">·</span>
                       ) : null}
-                      <span className="text-[var(--mono-500)]">
+                      <span className="text-[var(--wmw-muted)]">
                         {periodLabel(row.period)}{' '}
                       </span>
                       {row.status === 'available'
@@ -215,8 +209,8 @@ export function WmwAccountDetail({
                         className={cn(
                           'rounded-[5px] px-2.5 py-1 font-body text-xs transition-colors',
                           active
-                            ? 'bg-[color-mix(in_oklab,var(--primary)_12%,transparent)] font-medium text-[var(--primary)]'
-                            : 'text-[var(--mono-500)] hover:text-[var(--foreground)]',
+                            ? 'bg-[color-mix(in_oklab,var(--primary)_12%,transparent)] font-medium text-[var(--wmw-accent)]'
+                            : 'text-[var(--wmw-muted)] hover:text-[var(--foreground)]',
                         )}
                       >
                         {label}
@@ -229,7 +223,7 @@ export function WmwAccountDetail({
 
             {!view.investable || seriesView === 'balance' ? (
               view.balanceHistory.length === 0 ? (
-                <Text variant="muted" className="text-sm">
+                <Text variant="muted" className="!text-[var(--wmw-muted)] text-sm">
                   {copy.seriesEmptyLabel}
                 </Text>
               ) : (
@@ -245,7 +239,7 @@ export function WmwAccountDetail({
                 />
               )
             ) : view.returnHistory.length === 0 ? (
-              <Text variant="muted" className="text-sm">
+              <Text variant="muted" className="!text-[var(--wmw-muted)] text-sm">
                 {copy.seriesEmptyLabel}
               </Text>
             ) : (
@@ -318,3 +312,9 @@ export function WmwAccountDetail({
     </div>
   );
 }
+
+export const WmwAccountDetail = withWmwData<WmwAccountDetailProps>(
+  ({ accountId }: { accountId: string }) => (
+    <WmwAccountDetailInner accountId={accountId} />
+  ),
+);
