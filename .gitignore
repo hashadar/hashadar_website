@@ -13,6 +13,9 @@ node_modules
 # testing
 /coverage
 
+# npm cache used by Amplify builds (amplify.yml sets cache to .npm); keep it out of Tailwind's source scan
+/.npm/
+
 # next.js
 /.next/
 /out/
