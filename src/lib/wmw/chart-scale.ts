@@ -20,3 +20,18 @@ export function niceTicks(min: number, max: number, count = 4): number[] {
   }
   return ticks.length ? ticks : [min, max];
 }
+
+/** Nice ticks that always span [min, max] (niceTicks can stop short of max). */
+export function coverTicks(min: number, max: number, count = 4): number[] {
+  const ticks = niceTicks(min, max, count);
+  if (ticks.length < 2) return ticks;
+  const step = ticks[1]! - ticks[0]!;
+  if (step <= 0) return ticks;
+  while (ticks[ticks.length - 1]! < max - step * 1e-9) {
+    ticks.push(ticks[ticks.length - 1]! + step);
+  }
+  while (ticks[0]! > min + step * 1e-9) {
+    ticks.unshift(ticks[0]! - step);
+  }
+  return ticks;
+}

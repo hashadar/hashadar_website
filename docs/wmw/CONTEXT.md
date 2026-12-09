@@ -81,3 +81,11 @@ _Avoid_: Finances_Account_ID as the v1 link, pair-by-name convention
 - Overview is Net only: hero Net Worth with a 1Y / 3Y / Max chart, KPI strip (Cash, General Investments, Retirement, and Property net equity when tracked), a Class allocation bar, month-on-month movers, and one holdings table grouped by Class.
 - Property: enter a `CAT_PROPERTY` asset (Class `Property`) and a `CAT_MORTGAGE` liability (Class `Property`) in the Workbook with the same Pair ID. They are not investable, so no MWR. The financial model workbook for the house is a forward-looking scenario model and is not read by the lab.
 - Charts share one accessible primitive (`WmwSeriesChart`): keyboard arrows, touch, and a "View as table" fallback. Lab colours use `--wmw-gain`, `--wmw-loss`, `--wmw-muted`, `--wmw-accent` (AA in light and dark).
+
+## Holdings selection and chart panels
+
+**Holding**: one position in the Overview filter. A Paired Account pair is a single Holding, keyed by its asset Account ID. Hiding a Holding removes its Accounts, Balances and Cashflows from an in-memory copy of the Snapshot, so every Overview figure recalculates; the Workbook and stored Snapshot never change. Hidden Holdings live in the URL as `?hide=ID,ID`. At least one Holding always stays in view.
+
+**Waterfall drivers**: each Account's month-on-month change lands in exactly one driver (net deposits and market for investable Accounts, debt paydown for liabilities, cash, asset values for the rest), so the steps always sum to the Net Worth change.
+
+**Pair analytics**: value, debt, equity, loan to value, depreciation per mile, loan paydown, quarterly equity growth (paydown versus price) and milestones are all derived from Balances (and Mileage) already in the Workbook.
