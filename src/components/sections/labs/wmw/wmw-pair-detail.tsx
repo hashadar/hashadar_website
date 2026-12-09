@@ -1,41 +1,44 @@
-import { Heading, Text } from '@/components/ui';
+import type { ComponentProps } from "react";
+import { Heading, Text } from "@/components/ui";
 import {
   formatSignedGbp,
   formatSignedRate,
   WmwAccountDetailHeader,
   WmwAccountMetadata,
   WmwCashflowSummary,
-} from '@/components/sections/labs/wmw/wmw-account-detail-parts';
-import { momDeltaClassName } from '@/components/sections/labs/wmw/wmw-dense-table';
-import { WmwPairSubline } from '@/components/sections/labs/wmw/wmw-pair-subline';
-import { WmwSeriesChart } from '@/components/sections/labs/wmw/wmw-series-chart';
-import { wmw } from '@/data';
+} from "@/components/sections/labs/wmw/wmw-account-detail-parts";
+import { momDeltaClassName } from "@/components/sections/labs/wmw/wmw-dense-table";
+import { WmwPairSubline } from "@/components/sections/labs/wmw/wmw-pair-subline";
+import { WmwSeriesChart } from "@/components/sections/labs/wmw/wmw-series-chart";
+import { wmw } from "@/data";
 import type {
   WmwAccountDetailView,
   WmwPairDetail as WmwPairDetailModel,
   WmwPairLegDetail,
-} from '@/lib/wmw/account-detail-view';
+} from "@/lib/wmw/account-detail-view";
 import {
+  formatAnnualisedRate,
   formatCalendarMonth,
   formatGbp,
   formatIsoDate,
   formatMileage,
   formatQuantity,
-} from '@/lib/wmw/format';
-import { cn } from '@/lib/utils';
+} from "@/lib/wmw/format";
+import { cn } from "@/lib/utils";
 
-type ReadyView = Extract<WmwAccountDetailView, { status: 'ready' }>;
+type ReadyView = Extract<WmwAccountDetailView, { status: "ready" }>;
 
 export type WmwPairDetailProps = {
   view: ReadyView;
   pair: WmwPairDetailModel;
+  neighbours?: ComponentProps<typeof WmwAccountDetailHeader>["neighbours"];
 };
 
 function LegSeries({ leg }: { leg: WmwPairLegDetail }) {
   const copy = wmw.accountDetail;
   const name = leg.account.accountName;
   const roleLabel =
-    leg.role === 'asset' ? copy.legAssetLabel : copy.legLiabilityLabel;
+    leg.role === "asset" ? copy.legAssetLabel : copy.legLiabilityLabel;
 
   return (
     <section className="space-y-3">
@@ -47,7 +50,7 @@ function LegSeries({ leg }: { leg: WmwPairLegDetail }) {
           {roleLabel}
           <span className="ml-2 font-mono tabular-nums text-[var(--foreground)]">
             {leg.latestBalance === null
-              ? '—'
+              ? "—"
               : formatGbp(leg.latestBalance, true)}
           </span>
         </p>
@@ -108,12 +111,19 @@ function LegSeries({ leg }: { leg: WmwPairLegDetail }) {
 }
 
 /** Combined detail for Paired Accounts, keyed on the asset Account. */
-export function WmwPairDetail({ view, pair }: WmwPairDetailProps) {
+export function WmwPairDetail({ view, pair, neighbours }: WmwPairDetailProps) {
   const copy = wmw.accountDetail;
+  const isProperty = pair.legs.some(
+    (leg) => leg.category.categoryId === "CAT_PROPERTY",
+  );
 
   return (
     <div className="space-y-4">
-      <WmwAccountDetailHeader name={view.account.accountName} asOf={view.asOf} />
+      <WmwAccountDetailHeader
+        name={view.account.accountName}
+        asOf={view.asOf}
+        neighbours={neighbours}
+      />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
         <div className="min-w-0 space-y-4">
@@ -122,22 +132,22 @@ export function WmwPairDetail({ view, pair }: WmwPairDetailProps) {
               {copy.pairEquityLabel}
             </p>
             <p className="font-mono text-2xl tabular-nums text-[var(--foreground)]">
-              {pair.equity === null ? '—' : formatGbp(pair.equity, true)}
+              {pair.equity === null ? "—" : formatGbp(pair.equity, true)}
             </p>
             <p
               className={cn(
-                'flex flex-wrap gap-x-3 font-mono text-sm tabular-nums',
+                "flex flex-wrap gap-x-3 font-mono text-sm tabular-nums",
                 momDeltaClassName(pair.equityMomDelta),
               )}
             >
               <span>
                 {pair.equityMomDelta === null
-                  ? '—'
+                  ? "—"
                   : formatSignedGbp(pair.equityMomDelta)}
               </span>
               <span>
                 {pair.equityMomPct === null
-                  ? '—'
+                  ? "—"
                   : formatSignedRate(pair.equityMomPct)}
               </span>
             </p>
@@ -147,6 +157,14 @@ export function WmwPairDetail({ view, pair }: WmwPairDetailProps) {
                 liabilityTotal={pair.liabilityTotal}
               />
             )}
+            {isProperty && pair.assetTotal > 0 ? (
+              <p className="font-body text-xs text-[var(--mono-500)]">
+                {copy.loanToValueLabel}{" "}
+                <span className="font-mono tabular-nums text-[var(--foreground)]">
+                  {formatAnnualisedRate(pair.liabilityTotal / pair.assetTotal)}
+                </span>
+              </p>
+            ) : null}
           </section>
 
           <section className="space-y-2">

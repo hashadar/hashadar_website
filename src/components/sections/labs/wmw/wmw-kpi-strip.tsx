@@ -1,12 +1,12 @@
-import { formatAnnualisedRate, formatGbp } from '@/lib/wmw/format';
-import type { WmwKpiMetric, WmwOverviewKpis } from '@/lib/wmw/overview-view';
-import { cn } from '@/lib/utils';
+import { formatAnnualisedRate, formatGbp } from "@/lib/wmw/format";
+import type { WmwKpiMetric, WmwOverviewKpis } from "@/lib/wmw/overview-view";
+import { cn } from "@/lib/utils";
 
 export type WmwKpiStripLabels = {
-  netWorth: string;
   cashSavings: string;
   generalInvestments: string;
   retirement: string;
+  property: string;
 };
 
 function formatSignedGbp(amount: number): string {
@@ -35,36 +35,30 @@ function MomLine({ metric }: { metric: WmwKpiMetric }) {
   const up = metric.momDelta > 0;
   const flat = metric.momDelta === 0;
   const colour = flat
-    ? 'text-[var(--mono-500)]'
+    ? "text-[var(--mono-500)]"
     : up
-      ? 'text-[color-mix(in_oklab,#15803d_85%,var(--foreground))]'
-      : 'text-[color-mix(in_oklab,#b91c1c_85%,var(--foreground))]';
+      ? "text-[var(--wmw-gain)]"
+      : "text-[var(--wmw-loss)]";
 
   return (
     <p
       className={cn(
-        'mt-1 flex flex-wrap gap-x-2.5 font-mono text-sm tabular-nums sm:text-[0.95rem]',
+        "mt-1 flex flex-wrap gap-x-2.5 font-mono text-sm tabular-nums sm:text-[0.95rem]",
         colour,
       )}
     >
       <span>{formatSignedGbp(metric.momDelta)}</span>
       <span>
-        {metric.momPct === null ? '—' : formatSignedRate(metric.momPct)}
+        {metric.momPct === null ? "—" : formatSignedRate(metric.momPct)}
       </span>
       <span className="sr-only">
-        {flat ? 'unchanged' : up ? 'up' : 'down'} versus prior month
+        {flat ? "unchanged" : up ? "up" : "down"} versus prior month
       </span>
     </p>
   );
 }
 
-function KpiCell({
-  label,
-  metric,
-}: {
-  label: string;
-  metric: WmwKpiMetric;
-}) {
+function KpiCell({ label, metric }: { label: string; metric: WmwKpiMetric }) {
   return (
     <div className="min-w-0">
       <dt className="font-body text-xs font-medium tracking-[0.04em] text-[var(--mono-500)] sm:text-sm">
@@ -87,20 +81,25 @@ export function WmwKpiStrip({
   labels: WmwKpiStripLabels;
   className?: string;
 }) {
+  const cells = [
+    { label: labels.cashSavings, metric: kpis.cashSavings },
+    { label: labels.generalInvestments, metric: kpis.generalInvestments },
+    { label: labels.retirement, metric: kpis.retirement },
+    ...(kpis.property
+      ? [{ label: labels.property, metric: kpis.property }]
+      : []),
+  ];
   return (
     <dl
       className={cn(
-        'grid grid-cols-2 gap-x-5 gap-y-4 border-y border-[var(--border)] py-4 sm:grid-cols-4',
+        "grid grid-cols-2 gap-x-5 gap-y-4 border-y border-[var(--border)] py-4",
+        cells.length === 4 ? "sm:grid-cols-4" : "sm:grid-cols-3",
         className,
       )}
     >
-      <KpiCell label={labels.netWorth} metric={kpis.netWorth} />
-      <KpiCell label={labels.cashSavings} metric={kpis.cashSavings} />
-      <KpiCell
-        label={labels.generalInvestments}
-        metric={kpis.generalInvestments}
-      />
-      <KpiCell label={labels.retirement} metric={kpis.retirement} />
+      {cells.map((cell) => (
+        <KpiCell key={cell.label} label={cell.label} metric={cell.metric} />
+      ))}
     </dl>
   );
 }

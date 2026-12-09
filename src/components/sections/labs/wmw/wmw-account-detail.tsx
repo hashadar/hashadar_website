@@ -1,34 +1,36 @@
-'use client';
+"use client";
 
-import Link from 'next/link';
-import { useEffect, useState } from 'react';
-import { Heading, Text } from '@/components/ui';
-import { momDeltaClassName } from '@/components/sections/labs/wmw/wmw-dense-table';
+import Link from "next/link";
+import { useMemo, useState } from "react";
+import { Button, Heading, Text } from "@/components/ui";
+import {
+  useWmwData,
+  withWmwData,
+} from "@/components/sections/labs/wmw/wmw-provider";
+import { WmwDetailSkeleton } from "@/components/sections/labs/wmw/wmw-skeleton";
+import { partitionAccountsByActivity } from "@/lib/wmw/account-activity";
+import { momDeltaClassName } from "@/components/sections/labs/wmw/wmw-dense-table";
 import {
   formatSignedGbp,
   formatSignedRate,
   WmwAccountDetailHeader,
   WmwAccountMetadata,
   WmwCashflowSummary,
-} from '@/components/sections/labs/wmw/wmw-account-detail-parts';
-import { WmwPairDetail } from '@/components/sections/labs/wmw/wmw-pair-detail';
-import { WmwSeriesChart } from '@/components/sections/labs/wmw/wmw-series-chart';
-import { wmw } from '@/data';
-import type { WmwFacade } from '@/lib/wmw/facade';
-import type { MwrUnavailableReason } from '@/lib/wmw/mwr';
+} from "@/components/sections/labs/wmw/wmw-account-detail-parts";
+import { WmwPairDetail } from "@/components/sections/labs/wmw/wmw-pair-detail";
+import { WmwSeriesChart } from "@/components/sections/labs/wmw/wmw-series-chart";
+import { wmw } from "@/data";
+import type { WmwFacade } from "@/lib/wmw/facade";
+import type { MwrUnavailableReason } from "@/lib/wmw/mwr";
 import {
   formatAnnualisedRate,
   formatGbp,
   formatIsoDate,
   formatMileage,
   formatQuantity,
-} from '@/lib/wmw/format';
-import {
-  buildWmwAccountDetailView,
-  type WmwAccountDetailView,
-} from '@/lib/wmw/account-detail-view';
-import { getDefaultWmw } from '@/lib/wmw-default';
-import { cn } from '@/lib/utils';
+} from "@/lib/wmw/format";
+import { buildWmwAccountDetailView } from "@/lib/wmw/account-detail-view";
+import { cn } from "@/lib/utils";
 
 export type WmwAccountDetailProps = {
   accountId: string;
@@ -36,61 +38,50 @@ export type WmwAccountDetailProps = {
   wmwClient?: WmwFacade;
 };
 
-type LoadState = 'loading' | 'ready' | 'error';
-type SeriesView = 'balance' | 'performance';
+type SeriesView = "balance" | "performance";
 
-const SERIES_VIEWS: SeriesView[] = ['balance', 'performance'];
+const SERIES_VIEWS: SeriesView[] = ["balance", "performance"];
 
-export function WmwAccountDetail({
-  accountId,
-  wmwClient,
-}: WmwAccountDetailProps) {
+function WmwAccountDetailInner({ accountId }: { accountId: string }) {
   const copy = wmw.accountDetail;
-  const [loadState, setLoadState] = useState<LoadState>('loading');
-  const [view, setView] = useState<WmwAccountDetailView | null>(null);
-  const [seriesView, setSeriesView] = useState<SeriesView>('balance');
-  const [defaultClient, setDefaultClient] = useState<WmwFacade | null>(null);
-  const client = wmwClient ?? defaultClient;
+  const { snapshot, status, retry } = useWmwData();
+  const [seriesView, setSeriesView] = useState<SeriesView>("balance");
 
-  useEffect(() => {
-    if (wmwClient) return;
-    let cancelled = false;
-    void (async () => {
-      const resolved = await getDefaultWmw();
-      if (!cancelled) setDefaultClient(resolved);
-    })();
-    return () => {
-      cancelled = true;
+  const view = useMemo(
+    () =>
+      status === "ready"
+        ? buildWmwAccountDetailView(snapshot, accountId)
+        : null,
+    [status, snapshot, accountId],
+  );
+  const neighbours = useMemo(() => {
+    if (!snapshot) return { previous: null, next: null };
+    const groups = partitionAccountsByActivity(snapshot);
+    const ordered = [...groups.active, ...groups.inactive];
+    const index = ordered.findIndex((a) => a.accountId === accountId);
+    if (index === -1) return { previous: null, next: null };
+    return {
+      previous: ordered[index - 1] ?? null,
+      next: ordered[index + 1] ?? null,
     };
-  }, [wmwClient]);
+  }, [snapshot, accountId]);
 
-  useEffect(() => {
-    if (!client) return;
-    let cancelled = false;
-    void (async () => {
-      try {
-        const snapshot = await client.getSnapshot();
-        if (cancelled) return;
-        setView(buildWmwAccountDetailView(snapshot, accountId));
-        setLoadState('ready');
-      } catch {
-        if (!cancelled) setLoadState('error');
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [client, accountId]);
-
-  if (loadState === 'loading' || !client) {
-    return <Text variant="muted">{copy.loadingLabel}</Text>;
+  if (status === "loading") {
+    return <WmwDetailSkeleton label={copy.loadingLabel} />;
   }
 
-  if (loadState === 'error') {
-    return <Text variant="muted">{copy.errorLabel}</Text>;
+  if (status === "error") {
+    return (
+      <div role="alert" className="max-w-md space-y-3">
+        <Text variant="muted">{copy.errorLabel}</Text>
+        <Button type="button" variant="outline" size="xs" onClick={retry}>
+          {wmw.overview.retryLabel}
+        </Button>
+      </div>
+    );
   }
 
-  if (!view || view.status === 'not-found') {
+  if (!view || view.status === "not-found") {
     return (
       <div className="max-w-xl space-y-2">
         <Heading size="sm" as="h2">
@@ -110,12 +101,14 @@ export function WmwAccountDetail({
   }
 
   if (view.pair) {
-    return <WmwPairDetail view={view} pair={view.pair} />;
+    return (
+      <WmwPairDetail view={view} pair={view.pair} neighbours={neighbours} />
+    );
   }
 
-  const periodLabel = (value: 'YTD' | '1Y' | 'Max') => {
-    if (value === 'YTD') return wmw.overview.periodYtd;
-    if (value === '1Y') return wmw.overview.period1y;
+  const periodLabel = (value: "YTD" | "1Y" | "Max") => {
+    if (value === "YTD") return wmw.overview.periodYtd;
+    if (value === "1Y") return wmw.overview.period1y;
     return wmw.overview.periodMax;
   };
 
@@ -129,6 +122,7 @@ export function WmwAccountDetail({
       <WmwAccountDetailHeader
         name={view.account.accountName}
         asOf={view.asOf}
+        neighbours={neighbours}
       />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_16rem]">
@@ -140,23 +134,23 @@ export function WmwAccountDetail({
               </p>
               <p className="mt-0.5 font-mono text-2xl tabular-nums text-[var(--foreground)]">
                 {view.latestBalance === null
-                  ? '—'
+                  ? "—"
                   : formatGbp(view.latestBalance, true)}
               </p>
               <p
                 className={cn(
-                  'mt-1 flex flex-wrap gap-x-3 font-mono text-sm tabular-nums',
+                  "mt-1 flex flex-wrap gap-x-3 font-mono text-sm tabular-nums",
                   momClass,
                 )}
               >
                 <span>
                   {view.balanceMomDelta === null
-                    ? '—'
+                    ? "—"
                     : formatSignedGbp(view.balanceMomDelta)}
                 </span>
                 <span>
                   {view.balanceMomPct === null
-                    ? '—'
+                    ? "—"
                     : formatSignedRate(view.balanceMomPct)}
                 </span>
               </p>
@@ -174,9 +168,9 @@ export function WmwAccountDetail({
                         <span className="mx-1.5 text-[var(--mono-400)]">·</span>
                       ) : null}
                       <span className="text-[var(--mono-500)]">
-                        {periodLabel(row.period)}{' '}
+                        {periodLabel(row.period)}{" "}
                       </span>
-                      {row.status === 'available'
+                      {row.status === "available"
                         ? formatAnnualisedRate(row.annualisedRate)
                         : mwrReasonLabel(row.reason)}
                     </span>
@@ -202,7 +196,7 @@ export function WmwAccountDetail({
                   {SERIES_VIEWS.map((mode) => {
                     const active = seriesView === mode;
                     const label =
-                      mode === 'balance'
+                      mode === "balance"
                         ? copy.seriesViewBalanceLabel
                         : copy.seriesViewPerformanceLabel;
                     return (
@@ -213,10 +207,10 @@ export function WmwAccountDetail({
                         aria-selected={active}
                         onClick={() => setSeriesView(mode)}
                         className={cn(
-                          'rounded-[5px] px-2.5 py-1 font-body text-xs transition-colors',
+                          "rounded-[5px] px-2.5 py-1 font-body text-xs transition-colors",
                           active
-                            ? 'bg-[color-mix(in_oklab,var(--primary)_12%,transparent)] font-medium text-[var(--primary)]'
-                            : 'text-[var(--mono-500)] hover:text-[var(--foreground)]',
+                            ? "bg-[color-mix(in_oklab,var(--primary)_12%,transparent)] font-medium text-[var(--primary)]"
+                            : "text-[var(--mono-500)] hover:text-[var(--foreground)]",
                         )}
                       >
                         {label}
@@ -227,7 +221,7 @@ export function WmwAccountDetail({
               ) : null}
             </div>
 
-            {!view.investable || seriesView === 'balance' ? (
+            {!view.investable || seriesView === "balance" ? (
               view.balanceHistory.length === 0 ? (
                 <Text variant="muted" className="text-sm">
                   {copy.seriesEmptyLabel}
@@ -318,3 +312,9 @@ export function WmwAccountDetail({
     </div>
   );
 }
+
+export const WmwAccountDetail = withWmwData<WmwAccountDetailProps>(
+  ({ accountId }: { accountId: string }) => (
+    <WmwAccountDetailInner accountId={accountId} />
+  ),
+);

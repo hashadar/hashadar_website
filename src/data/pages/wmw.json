@@ -21,7 +21,15 @@
           "label": "Overview",
           "href": "/labs/wmw"
         }
-      ]
+      ],
+      "searchLabel": "Filter Accounts",
+      "searchPlaceholder": "Filter",
+      "noMatchLabel": "No Accounts match.",
+      "mobileOpenLabel": "Browse Accounts",
+      "mobileCloseLabel": "Close",
+      "previousAccountLabel": "Previous",
+      "nextAccountLabel": "Next",
+      "breadcrumbOverviewLabel": "Overview"
     }
   },
   "overview": {
@@ -81,7 +89,38 @@
       "no-usable-cashflows": "No usable Cashflows",
       "invalid-period": "Invalid period",
       "irr-failed": "Could not solve IRR"
-    }
+    },
+    "retryLabel": "Try again",
+    "refreshedLabel": "Refreshed from the Workbook.",
+    "updatedLabel": "Updated",
+    "periodSelectorAriaLabel": "Chart period",
+    "period3y": "3Y",
+    "heroChangeLabel": "vs prior month",
+    "allocationHeading": "Allocation",
+    "allocationAriaLabel": "Share of assets by Class",
+    "moversHeading": "Movers this month",
+    "moversUpLabel": "Up",
+    "moversDownLabel": "Down",
+    "moversEmptyLabel": "No month-on-month changes to show.",
+    "holdingsHeading": "Holdings",
+    "kpiPropertyLabel": "Property (net equity)",
+    "warningsChipLabel": "warnings",
+    "warningsChipOne": "warning",
+    "sortAriaLabel": "Sort by",
+    "sortByName": "Name",
+    "sortByValue": "Value",
+    "sortByPct": "% NW",
+    "sortByMom": "MoM",
+    "expandClassLabel": "Expand",
+    "collapseClassLabel": "Collapse",
+    "noSearchResultsLabel": "No holdings match your search.",
+    "searchResultsLabel": "holdings shown",
+    "chartTableToggleLabel": "View as table",
+    "chartTablePeriodHeader": "Month",
+    "chartTableValueHeader": "Net Worth",
+    "upLabel": "up",
+    "downLabel": "down",
+    "unchangedLabel": "unchanged"
   },
   "accountDetail": {
     "heading": "Account",
@@ -129,6 +168,7 @@
     "legAssetLabel": "Asset",
     "legLiabilityLabel": "Liability",
     "mwrHeading": "MWR",
-    "mwrDescription": "Annualised money-weighted return for YTD, 1Y, and Max. Periods without mid-window Cashflows use opening and closing Balance only."
+    "mwrDescription": "Annualised money-weighted return for YTD, 1Y, and Max. Periods without mid-window Cashflows use opening and closing Balance only.",
+    "loanToValueLabel": "Loan to value"
   }
 }

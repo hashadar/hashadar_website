@@ -82,3 +82,17 @@ export function formatQuantity(value: number): string {
 export function formatMileage(value: number): string {
   return integer.format(value);
 }
+
+/** "Just now", "3h ago", "2d ago" relative to `nowMs`; falls back to the date. */
+export function formatRelativeAsOf(iso: string, nowMs: number): string {
+  const ms = Date.parse(iso);
+  if (!Number.isFinite(ms)) return iso;
+  const diffMin = Math.max(0, Math.round((nowMs - ms) / 60_000));
+  if (diffMin < 1) return 'just now';
+  if (diffMin < 60) return `${diffMin}m ago`;
+  const hours = Math.round(diffMin / 60);
+  if (hours < 24) return `${hours}h ago`;
+  const days = Math.round(hours / 24);
+  if (days < 30) return `${days}d ago`;
+  return formatAsOf(iso);
+}

@@ -29,6 +29,10 @@
   --muted: #f5f5f5;
   --border: #e5e5e5;
   --cream: #f7f4ee;
+
+  /* WMW lab: gain / loss (muted, AA on --background) */
+  --wmw-gain: #15803d;
+  --wmw-loss: #b91c1c;
 }
 
 .dark {
@@ -38,6 +42,9 @@
   --muted: #262626;
   --border: #404040;
   --cream: #141414;
+
+  --wmw-gain: #4ade80;
+  --wmw-loss: #f87171;
 }
 
 body {

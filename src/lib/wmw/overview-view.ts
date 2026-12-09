@@ -22,6 +22,8 @@ import type { CalendarMonth, WmwSnapshot } from '@/lib/wmw/types';
 export const WMW_BROKERAGE_CATEGORY_ID = 'CAT_BROKERAGE';
 export const WMW_CASH_CATEGORY_ID = 'CAT_CASH';
 export const WMW_PENSION_CATEGORY_ID = 'CAT_PENSION';
+export const WMW_PROPERTY_CATEGORY_ID = 'CAT_PROPERTY';
+export const WMW_MORTGAGE_CATEGORY_ID = 'CAT_MORTGAGE';
 
 /** Net groups Paired Accounts into one position; Gross lists every Account. */
 export type WmwOverviewBasis = 'net' | 'gross';
@@ -38,6 +40,8 @@ export type WmwOverviewKpis = {
   cashSavings: WmwKpiMetric;
   generalInvestments: WmwKpiMetric;
   retirement: WmwKpiMetric;
+  /** Net equity in property (value less mortgage); null when none tracked. */
+  property: WmwKpiMetric | null;
 };
 
 export type WmwDashboardClassRow = ClassNetWorthRow & {
@@ -143,11 +147,28 @@ function buildMetric(
   return { total: current, momDelta, momPct };
 }
 
+function hasCategory(month: NetWorthMonth, categoryId: string): boolean {
+  return month.byAccount.some((row) => row.categoryId === categoryId);
+}
+
+function propertyNet(month: NetWorthMonth): number {
+  return (
+    sumCategoryContribution(month, WMW_PROPERTY_CATEGORY_ID) +
+    sumCategoryContribution(month, WMW_MORTGAGE_CATEGORY_ID)
+  );
+}
+
 function buildKpis(
   display: NetWorthMonth,
   prior: NetWorthMonth | null,
 ): WmwOverviewKpis {
+  const trackedProperty =
+    hasCategory(display, WMW_PROPERTY_CATEGORY_ID) ||
+    hasCategory(display, WMW_MORTGAGE_CATEGORY_ID);
   return {
+    property: trackedProperty
+      ? buildMetric(propertyNet(display), prior ? propertyNet(prior) : null)
+      : null,
     month: display.month,
     netWorth: buildMetric(display.total, prior ? prior.total : null),
     cashSavings: buildMetric(
@@ -301,4 +322,48 @@ export function buildWmwOverviewView(
     pairs,
     accountNames,
   };
+}
+
+export type WmwMover = {
+  accountId: string;
+  accountName: string;
+  class: string;
+  momDelta: number;
+};
+
+/**
+ * Largest month-on-month changes by position: the biggest gains first, then
+ * the biggest falls. Zero and missing changes are skipped.
+ */
+export function buildWmwMovers(
+  rows: WmwDashboardAccountRow[],
+  limit = 3,
+): { up: WmwMover[]; down: WmwMover[] } {
+  const movers = rows
+    .filter((row) => row.momDelta !== null && row.momDelta !== 0)
+    .map((row) => ({
+      accountId: row.accountId,
+      accountName: row.accountName,
+      class: row.class,
+      momDelta: row.momDelta as number,
+    }));
+  return {
+    up: movers
+      .filter((m) => m.momDelta > 0)
+      .sort((a, b) => b.momDelta - a.momDelta)
+      .slice(0, limit),
+    down: movers
+      .filter((m) => m.momDelta < 0)
+      .sort((a, b) => a.momDelta - b.momDelta)
+      .slice(0, limit),
+  };
+}
+
+export type WmwPeriod = '1Y' | '3Y' | 'Max';
+
+/** Trailing window of monthly points for the period selector. */
+export function sliceHistoryByPeriod<T>(points: T[], period: WmwPeriod): T[] {
+  if (period === 'Max') return points;
+  const months = period === '1Y' ? 13 : 37;
+  return points.slice(-months);
 }

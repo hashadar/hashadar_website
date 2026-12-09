@@ -79,7 +79,7 @@ describe('WmwAccountDetail', () => {
       }),
     ).toBeInTheDocument();
     expect(screen.getByText(wmw.accountDetail.pairEquityLabel)).toBeInTheDocument();
-    expect(screen.getByText('£30,000.00')).toBeInTheDocument();
+    expect(screen.getAllByText('£30,000.00').length).toBeGreaterThan(0);
     expect(
       screen.getByText('Asset £77,000 less liability £47,000'),
     ).toBeInTheDocument();

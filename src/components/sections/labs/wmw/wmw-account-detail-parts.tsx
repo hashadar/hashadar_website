@@ -1,19 +1,19 @@
-import Link from 'next/link';
-import { Heading, Text } from '@/components/ui';
-import { wmw } from '@/data';
-import type { WmwAccountCashflowSummary } from '@/lib/wmw/account-detail-view';
+import Link from "next/link";
+import { Heading, Text } from "@/components/ui";
+import { wmw } from "@/data";
+import type { WmwAccountCashflowSummary } from "@/lib/wmw/account-detail-view";
 import {
   formatAnnualisedRate,
   formatAsOf,
   formatGbp,
   formatIsoDate,
-} from '@/lib/wmw/format';
-import type { WmwAccount, WmwCategory } from '@/lib/wmw/types';
+} from "@/lib/wmw/format";
+import type { WmwAccount, WmwCategory } from "@/lib/wmw/types";
 
 const LABEL_CLASS =
-  'font-body text-[0.65rem] uppercase tracking-[0.08em] text-[var(--mono-500)]';
+  "font-body text-[0.65rem] uppercase tracking-[0.08em] text-[var(--mono-500)]";
 const VALUE_CLASS =
-  'mt-0.5 font-mono text-sm tabular-nums text-[var(--foreground)]';
+  "mt-0.5 font-mono text-sm tabular-nums text-[var(--foreground)]";
 
 export function formatSignedGbp(amount: number): string {
   const formatted = formatGbp(Math.abs(amount), true);
@@ -29,31 +29,74 @@ export function formatSignedRate(rate: number): string {
   return formatted;
 }
 
+export type WmwAccountNeighbour = {
+  accountId: string;
+  accountName: string;
+};
+
 export function WmwAccountDetailHeader({
   name,
   asOf,
+  neighbours,
 }: {
   name: string;
   asOf: string;
+  neighbours?: {
+    previous: WmwAccountNeighbour | null;
+    next: WmwAccountNeighbour | null;
+  };
 }) {
-  const copy = wmw.accountDetail;
+  const nav = wmw.shell.nav;
+  const href = (id: string) => `/labs/wmw/accounts/${encodeURIComponent(id)}`;
   return (
-    <div className="flex flex-col gap-2 border-b border-[var(--border)] pb-3 sm:flex-row sm:items-end sm:justify-between">
-      <div className="space-y-0.5">
-        <Heading size="sm" as="h2">
-          {name}
-        </Heading>
-        <Text variant="muted" className="text-sm">
-          {wmw.overview.asOfLabel}:{' '}
-          <span className="tabular-nums">{formatAsOf(asOf)}</span>
-        </Text>
-      </div>
-      <Link
-        href="/labs/wmw"
-        className="inline-flex font-body text-sm text-[var(--foreground)] underline underline-offset-4"
+    <div className="space-y-2 border-b border-[var(--border)] pb-3">
+      <nav
+        aria-label="Breadcrumb"
+        className="font-body text-xs text-[var(--mono-500)]"
       >
-        {copy.backToOverviewLabel}
-      </Link>
+        <Link href="/labs/wmw" className="underline-offset-2 hover:underline">
+          {nav.breadcrumbOverviewLabel}
+        </Link>
+        <span aria-hidden className="mx-1.5">
+          /
+        </span>
+        <span aria-current="page" className="text-[var(--foreground)]">
+          {name}
+        </span>
+      </nav>
+      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+        <div className="space-y-0.5">
+          <Heading size="sm" as="h2">
+            {name}
+          </Heading>
+          <Text variant="muted" className="text-sm">
+            {wmw.overview.asOfLabel}:{" "}
+            <span className="tabular-nums">{formatAsOf(asOf)}</span>
+          </Text>
+        </div>
+        {neighbours && (neighbours.previous || neighbours.next) ? (
+          <div className="flex gap-4 font-body text-sm">
+            {neighbours.previous ? (
+              <Link
+                href={href(neighbours.previous.accountId)}
+                className="underline-offset-2 hover:underline"
+                aria-label={`${nav.previousAccountLabel}: ${neighbours.previous.accountName}`}
+              >
+                ← {nav.previousAccountLabel}
+              </Link>
+            ) : null}
+            {neighbours.next ? (
+              <Link
+                href={href(neighbours.next.accountId)}
+                className="underline-offset-2 hover:underline"
+                aria-label={`${nav.nextAccountLabel}: ${neighbours.next.accountName}`}
+              >
+                {nav.nextAccountLabel} →
+              </Link>
+            ) : null}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }
@@ -98,8 +141,8 @@ export function WmwAccountMetadata({
           <dd
             className={
               item.mono
-                ? 'mt-0.5 truncate font-mono text-sm tabular-nums text-[var(--foreground)]'
-                : 'mt-0.5 truncate font-body text-sm text-[var(--foreground)]'
+                ? "mt-0.5 truncate font-mono text-sm tabular-nums text-[var(--foreground)]"
+                : "mt-0.5 truncate font-body text-sm text-[var(--foreground)]"
             }
           >
             {item.value}
@@ -157,7 +200,7 @@ export function WmwCashflowSummary({
       <div>
         <dt className={LABEL_CLASS}>{copy.cashflowsLastLabel}</dt>
         <dd className={VALUE_CLASS}>
-          {summary.lastDate ? formatIsoDate(summary.lastDate) : '—'}
+          {summary.lastDate ? formatIsoDate(summary.lastDate) : "—"}
         </dd>
       </div>
     </dl>
