@@ -147,7 +147,7 @@ describe('buildWmwAccountDetailView', () => {
       lastDate: '2026-02-01',
     });
     expect(view.investable).toBe(true);
-    expect(view.mwr.map((row) => row.period)).toEqual(['YTD', '1Y', 'Max']);
+    expect(view.mwr.map((row) => row.period)).toEqual(['YTD', '3M', '1Y', 'Max']);
     expect(view.returnHistory.length).toBe(view.balanceHistory.length);
   });
 

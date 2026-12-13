@@ -11,7 +11,9 @@ import { formatCalendarMonth, formatGbp } from '@/lib/wmw/format';
 
 const PAD = { left: 80, right: 16, top: 12, bottom: 28 };
 
-function labelStepFor(width: number, count: number) {
+export function labelStepFor(width: number, count: number) {
+  // Narrow charts label only the first and last point so text never collides.
+  if (width < 400) return Math.max(1, count - 1);
   return Math.max(1, Math.ceil(count / Math.max(2, Math.floor(width / 150))));
 }
 
@@ -204,7 +206,7 @@ export function WmwBandChart({
                 key={month}
                 x={x(i)}
                 y={height - 8}
-                textAnchor={i === 0 ? 'start' : 'middle'}
+                textAnchor={i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}
                 fontSize={11}
                 fill="var(--wmw-muted)"
               >
@@ -495,7 +497,7 @@ export function WmwBarChart({
                 <text
                   x={cx}
                   y={height - 8}
-                  textAnchor="middle"
+                  textAnchor={i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}
                   fontSize={11}
                   fill="var(--wmw-muted)"
                 >
@@ -620,7 +622,7 @@ export function WmwLineChart({
               key={p.label}
               x={x(i)}
               y={height - 8}
-              textAnchor={i === 0 ? 'start' : 'middle'}
+              textAnchor={i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}
               fontSize={11}
               fill="var(--wmw-muted)"
             >

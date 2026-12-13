@@ -67,6 +67,21 @@ describe('WMW accessibility', () => {
     expect(await violationsIn(container)).toEqual([]);
   });
 
+  it.each([
+    ['IBKR_ISA', 'IBKR ISA'],
+    ['CB_ETH', 'Coinbase ETH'],
+    ['CASH_HSBC', 'HSBC Current'],
+  ])('Account detail for %s has no structural WCAG violations', async (id, name) => {
+    const c = client();
+    const { container } = render(
+      <WmwProvider wmwClient={c}>
+        <WmwAccountDetail accountId={id} />
+      </WmwProvider>,
+    );
+    await screen.findByRole('heading', { level: 2, name });
+    expect(await violationsIn(container)).toEqual([]);
+  });
+
   it('Analysis has no structural WCAG violations', async () => {
     const c = client();
     const { container } = render(

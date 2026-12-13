@@ -11,7 +11,7 @@ export const INVESTABLE_CATEGORY_IDS = WMW_INVESTABLE_CATEGORY_IDS;
 
 export type InvestableCategoryId = WmwInvestableCategoryId;
 
-export type MwrPeriod = 'YTD' | '1Y' | 'Max';
+export type MwrPeriod = 'YTD' | '3M' | '1Y' | 'Max';
 
 export type MwrUnavailableReason =
   | 'not-investable'
@@ -182,7 +182,11 @@ function resolvePeriodWindow(
 
   const end = asOfDate;
   const start =
-    period === 'YTD' ? `${asOfDate.slice(0, 4)}-01-01` : shiftIsoYears(asOfDate, -1);
+    period === 'YTD'
+      ? `${asOfDate.slice(0, 4)}-01-01`
+      : period === '3M'
+        ? shiftIsoMonths(asOfDate, -3)
+        : shiftIsoYears(asOfDate, -1);
 
   if (!start || start > end) {
     return null;
@@ -350,6 +354,20 @@ function shiftIsoYears(isoDate: string, years: number): string | null {
     return clamped.toISOString().slice(0, 10);
   }
   return candidate.toISOString().slice(0, 10);
+}
+
+function shiftIsoMonths(isoDate: string, months: number): string | null {
+  if (!isIsoDate(isoDate)) {
+    return null;
+  }
+  const total = Number(isoDate.slice(0, 4)) * 12 + Number(isoDate.slice(5, 7)) - 1 + months;
+  const year = Math.floor(total / 12);
+  const month = (total % 12) + 1;
+  const day = Math.min(
+    Number(isoDate.slice(8, 10)),
+    new Date(Date.UTC(year, month, 0)).getUTCDate(),
+  );
+  return new Date(Date.UTC(year, month - 1, day)).toISOString().slice(0, 10);
 }
 
 function byDateThenIndex<T extends { date: string }>(a: T, b: T): number {

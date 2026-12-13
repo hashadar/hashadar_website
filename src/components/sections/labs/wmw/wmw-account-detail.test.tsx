@@ -1,5 +1,4 @@
 import { cleanup, render, screen } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it } from 'vitest';
 import { WmwAccountDetail } from '@/components/sections/labs/wmw/wmw-account-detail';
 import { wmw } from '@/data';
@@ -164,7 +163,7 @@ describe('WmwAccountDetail', () => {
     ).not.toBeInTheDocument();
   });
 
-  it('renders Balance without Performance for an unpaired non-investable Account', async () => {
+  it('shows the cash page for a cash Account', async () => {
     const client = createClient();
     render(<WmwAccountDetail accountId="CASH_HSBC" wmwClient={client} />);
 
@@ -172,19 +171,22 @@ describe('WmwAccountDetail', () => {
       await screen.findByRole('heading', { name: 'HSBC Current' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', {
-        name: wmw.accountDetail.metadataHeading,
-      }),
+      screen.getByRole('heading', { name: wmw.charts.cash.balanceHeading }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', {
-        name: wmw.accountDetail.seriesViewBalanceLabel,
-      }),
+      screen.getByRole('img', { name: wmw.charts.cash.balanceAriaLabel }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('img', {
-        name: wmw.accountDetail.balanceChartAriaLabel,
-      }),
+      screen.getByRole('heading', { name: wmw.charts.cash.changeHeading }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: wmw.charts.cash.shareHeading }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { name: wmw.accountDetail.metadataHeading }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(wmw.accountDetail.cashflowsEmptyLabel),
     ).toBeInTheDocument();
     expect(
       screen.queryByRole('tab', {
@@ -192,15 +194,48 @@ describe('WmwAccountDetail', () => {
       }),
     ).not.toBeInTheDocument();
     expect(
-      screen.getByText(wmw.accountDetail.cashflowsEmptyLabel),
-    ).toBeInTheDocument();
-    expect(
       screen.queryByText(wmw.accountDetail.mwrHeading),
     ).not.toBeInTheDocument();
   });
 
-  it('shows Balance / Performance tabs and Units for investable crypto', async () => {
-    const user = userEvent.setup();
+  it('shows contributions, drawdown and return for an investment Account', async () => {
+    const client = createClient();
+    render(<WmwAccountDetail accountId="IBKR_ISA" wmwClient={client} />);
+
+    expect(
+      await screen.findByRole('heading', { name: 'IBKR ISA' }),
+    ).toBeInTheDocument();
+    const copy = wmw.charts.invest;
+    for (const heading of [
+      copy.growthHeading,
+      copy.drawdownHeading,
+      copy.paidHeading,
+      copy.returnHeading,
+      copy.sourcesHeading,
+    ]) {
+      expect(screen.getByRole('heading', { name: heading })).toBeInTheDocument();
+    }
+    expect(
+      screen.getByRole('img', { name: copy.growthAriaLabel }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: copy.drawdownAriaLabel }),
+    ).toBeInTheDocument();
+    const returns = screen.getByRole('list', { name: copy.returnAriaLabel });
+    for (const label of [
+      wmw.overview.periodYtd,
+      wmw.overview.period3m,
+      wmw.overview.period1y,
+      wmw.overview.periodMax,
+    ]) {
+      expect(returns).toHaveTextContent(label);
+    }
+    expect(
+      screen.queryByRole('heading', { name: copy.unitPriceHeading }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('adds price per unit for an Account that records units', async () => {
     const client = createClient(
       buildSampleSnapshot({
         cashflows: [
@@ -220,36 +255,14 @@ describe('WmwAccountDetail', () => {
       await screen.findByRole('heading', { name: 'Coinbase ETH' }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole('heading', { name: wmw.accountDetail.unitsHeading }),
+      screen.getByRole('heading', { name: wmw.charts.invest.unitPriceHeading }),
     ).toBeInTheDocument();
-    expect(screen.getByText(wmw.accountDetail.mwrHeading)).toBeInTheDocument();
     expect(
-      screen.getByRole('tab', {
-        name: wmw.accountDetail.seriesViewBalanceLabel,
-      }),
-    ).toHaveAttribute('aria-selected', 'true');
-
-    await user.click(
-      screen.getByRole('tab', {
-        name: wmw.accountDetail.seriesViewPerformanceLabel,
-      }),
-    );
-    expect(
-      screen.getByRole('img', {
-        name: wmw.accountDetail.performanceChartAriaLabel,
-      }),
+      screen.getByRole('img', { name: wmw.charts.invest.unitPriceAriaLabel }),
     ).toBeInTheDocument();
-
+    expect(screen.getByText('Buy ETH')).toBeInTheDocument();
     expect(
       screen.getByText(wmw.accountDetail.cashflowsCountLabel),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(wmw.accountDetail.cashflowsLastLabel),
-    ).toBeInTheDocument();
-    expect(screen.getByText('1')).toBeInTheDocument();
-    expect(screen.queryByText('Buy ETH')).not.toBeInTheDocument();
-    expect(screen.getByText(wmw.overview.periodYtd)).toBeInTheDocument();
-    expect(screen.getByText(wmw.overview.period1y)).toBeInTheDocument();
-    expect(screen.getByText(wmw.overview.periodMax)).toBeInTheDocument();
   });
 });

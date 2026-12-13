@@ -91,3 +91,11 @@ _Avoid_: Finances_Account_ID as the v1 link, pair-by-name convention
 **Pair analytics**: value, debt, equity, loan to value, depreciation per mile, loan paydown, quarterly equity growth (paydown versus price) and milestones are all derived from Balances (and Mileage) already in the Workbook.
 
 **Analysis page** (`/labs/wmw/analysis`): flows (a Sankey of the last 12 months, drivers into holdings), a month-by-holding change grid, and a sparkline per holding. Negative driver amounts (for example car depreciation) cannot be drawn as flows and are listed beneath instead. All figures come from the same drivers as the Overview waterfall, so the flows, the grid and the waterfall agree.
+
+## Investment and cash Account pages
+
+**Investment page** (any investable Account: brokerage, pension, crypto): contributed capital is the first Balance plus the net Cashflows since, and growth is value minus contributed. Drawdown uses the same cashflow-adjusted return as the old Performance chart, indexed monthly and measured against the running peak, so paying money in never hides a fall. The monthly "paid in or earned" bars split each month's value change into Cashflows and market. MWR now has a 3M window as well as YTD, 1Y and Max. Contributions whose Description mentions "tax relief" are shown as their own source. Accounts that record Units also get price per unit (balance divided by units).
+
+**Cash page** (Category `CAT_CASH`): balance as a step, 12 month high and low, monthly change with the average, share of the other accounts in the same Category, and share of Net Worth. There is no return line or FX: the Workbook is GBP only and non-GBP Accounts are dropped at ingest. Showing foreign currency would need a currency column in the Workbook.
+
+Other unpaired Accounts (for example a car with no loan) keep the plain balance, units and mileage page.

@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Button, Heading, Text } from '@/components/ui';
 import {
   useWmwData,
@@ -17,19 +17,23 @@ import {
   WmwAccountMetadata,
   WmwCashflowSummary,
 } from '@/components/sections/labs/wmw/wmw-account-detail-parts';
+import { WmwCashDetail } from '@/components/sections/labs/wmw/wmw-cash-detail';
+import { WmwInvestmentDetail } from '@/components/sections/labs/wmw/wmw-investment-detail';
 import { WmwPairDetail } from '@/components/sections/labs/wmw/wmw-pair-detail';
 import { WmwSeriesChart } from '@/components/sections/labs/wmw/wmw-series-chart';
 import { wmw } from '@/data';
 import type { WmwFacade } from '@/lib/wmw/facade';
-import type { MwrUnavailableReason } from '@/lib/wmw/mwr';
 import {
-  formatAnnualisedRate,
   formatGbp,
   formatIsoDate,
   formatMileage,
   formatQuantity,
 } from '@/lib/wmw/format';
 import { buildWmwAccountDetailView } from '@/lib/wmw/account-detail-view';
+import {
+  buildCashAnalytics,
+  buildInvestmentAnalytics,
+} from '@/lib/wmw/account-analytics';
 import { buildPairAnalytics } from '@/lib/wmw/pair-analytics';
 import { cn } from '@/lib/utils';
 
@@ -39,14 +43,9 @@ export type WmwAccountDetailProps = {
   wmwClient?: WmwFacade;
 };
 
-type SeriesView = 'balance' | 'performance';
-
-const SERIES_VIEWS: SeriesView[] = ['balance', 'performance'];
-
 function WmwAccountDetailInner({ accountId }: { accountId: string }) {
   const copy = wmw.accountDetail;
   const { snapshot, status, retry } = useWmwData();
-  const [seriesView, setSeriesView] = useState<SeriesView>('balance');
 
   const view = useMemo(
     () =>
@@ -59,6 +58,17 @@ function WmwAccountDetailInner({ accountId }: { accountId: string }) {
     if (!snapshot || !view || view.status !== 'ready' || !view.pair) return null;
     return buildPairAnalytics(snapshot, view.pair.pairId);
   }, [snapshot, view]);
+  const investmentAnalytics = useMemo(() => {
+    if (!snapshot || !view || view.status !== 'ready') return null;
+    if (view.pair || !view.investable) return null;
+    return buildInvestmentAnalytics(snapshot, view.account.accountId);
+  }, [snapshot, view]);
+  const isCash =
+    view?.status === 'ready' && !view.pair && view.account.categoryId === 'CAT_CASH';
+  const cashAnalytics = useMemo(() => {
+    if (!snapshot || !view || view.status !== 'ready' || !isCash) return null;
+    return buildCashAnalytics(snapshot, view.account.accountId);
+  }, [snapshot, view, isCash]);
   const neighbours = useMemo(() => {
     if (!snapshot) return { previous: null, next: null };
     const groups = partitionAccountsByActivity(snapshot);
@@ -116,14 +126,21 @@ function WmwAccountDetailInner({ accountId }: { accountId: string }) {
     );
   }
 
-  const periodLabel = (value: 'YTD' | '1Y' | 'Max') => {
-    if (value === 'YTD') return wmw.overview.periodYtd;
-    if (value === '1Y') return wmw.overview.period1y;
-    return wmw.overview.periodMax;
-  };
+  if (view.investable) {
+    return (
+      <WmwInvestmentDetail
+        view={view}
+        analytics={investmentAnalytics}
+        neighbours={neighbours}
+      />
+    );
+  }
 
-  const mwrReasonLabel = (reason: MwrUnavailableReason) =>
-    wmw.overview.mwrReasons[reason] ?? wmw.overview.mwrUnavailableLabel;
+  if (isCash) {
+    return (
+      <WmwCashDetail view={view} analytics={cashAnalytics} neighbours={neighbours} />
+    );
+  }
 
   const momClass = momDeltaClassName(view.balanceMomDelta);
 
@@ -166,101 +183,26 @@ function WmwAccountDetailInner({ accountId }: { accountId: string }) {
               </p>
             </div>
 
-            {view.investable ? (
-              <div className="sm:text-right">
-                <p className="font-body text-[0.65rem] uppercase tracking-[0.08em] text-[var(--wmw-muted)]">
-                  {copy.mwrHeading}
-                </p>
-                <p className="mt-1 font-mono text-sm tabular-nums text-[var(--foreground)]">
-                  {view.mwr.map((row, index) => (
-                    <span key={row.period}>
-                      {index > 0 ? (
-                        <span className="mx-1.5 text-[var(--wmw-muted)]">·</span>
-                      ) : null}
-                      <span className="text-[var(--wmw-muted)]">
-                        {periodLabel(row.period)}{' '}
-                      </span>
-                      {row.status === 'available'
-                        ? formatAnnualisedRate(row.annualisedRate)
-                        : mwrReasonLabel(row.reason)}
-                    </span>
-                  ))}
-                </p>
-              </div>
-            ) : null}
           </section>
 
           <section className="space-y-3">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-              <Heading size="sm" as="h3">
-                {view.investable
-                  ? copy.seriesHeading
-                  : copy.seriesViewBalanceLabel}
-              </Heading>
-              {view.investable ? (
-                <div
-                  role="tablist"
-                  aria-label={copy.seriesViewAriaLabel}
-                  className="inline-flex w-fit rounded-md border border-[var(--border)] p-0.5"
-                >
-                  {SERIES_VIEWS.map((mode) => {
-                    const active = seriesView === mode;
-                    const label =
-                      mode === 'balance'
-                        ? copy.seriesViewBalanceLabel
-                        : copy.seriesViewPerformanceLabel;
-                    return (
-                      <button
-                        key={mode}
-                        type="button"
-                        role="tab"
-                        aria-selected={active}
-                        onClick={() => setSeriesView(mode)}
-                        className={cn(
-                          'rounded-[5px] px-2.5 py-1 font-body text-xs transition-colors',
-                          active
-                            ? 'bg-[color-mix(in_oklab,var(--primary)_12%,transparent)] font-medium text-[var(--wmw-accent)]'
-                            : 'text-[var(--wmw-muted)] hover:text-[var(--foreground)]',
-                        )}
-                      >
-                        {label}
-                      </button>
-                    );
-                  })}
-                </div>
-              ) : null}
-            </div>
-
-            {!view.investable || seriesView === 'balance' ? (
-              view.balanceHistory.length === 0 ? (
-                <Text variant="muted" className="!text-[var(--wmw-muted)] text-sm">
-                  {copy.seriesEmptyLabel}
-                </Text>
-              ) : (
-                <WmwSeriesChart
-                  size="compact"
-                  points={view.balanceHistory.map((point) => ({
-                    label: formatIsoDate(point.date),
-                    value: point.balance,
-                  }))}
-                  ariaLabel={copy.balanceChartAriaLabel}
-                  formatValue={(value) => formatGbp(value)}
-                  formatHoverValue={(value) => formatGbp(value, true)}
-                />
-              )
-            ) : view.returnHistory.length === 0 ? (
+            <Heading size="sm" as="h3">
+              {copy.seriesViewBalanceLabel}
+            </Heading>
+            {view.balanceHistory.length === 0 ? (
               <Text variant="muted" className="!text-[var(--wmw-muted)] text-sm">
                 {copy.seriesEmptyLabel}
               </Text>
             ) : (
               <WmwSeriesChart
                 size="compact"
-                points={view.returnHistory.map((point) => ({
+                points={view.balanceHistory.map((point) => ({
                   label: formatIsoDate(point.date),
-                  value: point.cumulativeReturn,
+                  value: point.balance,
                 }))}
-                ariaLabel={copy.performanceChartAriaLabel}
-                formatValue={formatAnnualisedRate}
+                ariaLabel={copy.balanceChartAriaLabel}
+                formatValue={(value) => formatGbp(value)}
+                formatHoverValue={(value) => formatGbp(value, true)}
               />
             )}
           </section>
