@@ -2,7 +2,7 @@
 
 ## Contexts
 
-- [Job OS](./CONTEXT.md) — private job-hunting operating system (Employer → Opportunity → Application)
+- [Job OS](./docs/job-os/CONTEXT.md) — private job-hunting operating system (Employer → Opportunity → Application)
 - [Site](./docs/site/CONTEXT.md) — public site content, Admin, and site-wide sign-in
 - [WMW](./docs/wmw/CONTEXT.md) — private net-worth lab (What’s My Worth): Accounts, Balances, Cashflows, MWR
 - [Court Board](./docs/court-board/CONTEXT.md) — public club-session signup lab: Sessions, Seats, Order, Release, Penalties (no Sign-in, self-declared Tier; see ADR 0013)

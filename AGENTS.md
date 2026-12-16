@@ -1,21 +1,11 @@
-## Agent skills
+# Agent notes
 
-### Issue tracker
+## Workflow
 
-GitHub Issues in `hashadar/hashadar_website`; external PRs are not a triage surface. See `docs/agents/issue-tracker.md`.
+- **Issues:** GitHub Issues in `hashadar/hashadar_website`, via `gh`. Labels: `bug`, `enhancement`, `documentation`, `dependencies`, `github_actions`, plus `ready-for-human` for anything needing HD. Use the Task issue form so there are acceptance criteria.
+- **Branches:** feature work targets `develop`; production is `main`; hotfixes branch from `main`. Claude may merge into `develop`. HD merges the single release PR `develop` → `main`. See `docs/DEPLOYMENT.md`.
+- **Do not** open feature PRs against `main`.
 
-### Triage labels
+## Domain docs
 
-Five canonical roles mapped to matching GitHub label strings (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`). See `docs/agents/triage-labels.md`.
-
-### Issue Board
-
-User project [hashadar.com Issue Board](https://github.com/users/hashadar/projects/3): Status columns + workflows. See `docs/agents/issue-board.md`.
-
-### Domain docs
-
-Multi-context — start at `CONTEXT-MAP.md`. See `docs/agents/domain.md`.
-
-### Branching
-
-Feature work targets **`develop`**; production is **`main`**; hotfixes branch from `main`. See `docs/BRANCHING.md`.
+Start at `CONTEXT-MAP.md`, then read the `CONTEXT.md` for the area you touch and any relevant ADRs in `docs/adr/`. Use the glossary's terms. If your work contradicts an ADR, say so explicitly.
