@@ -4,6 +4,9 @@ User-visible changes that reached production, newest first within each section. 
 
 ## Recent releases
 
+### 2026-12-29 — CFA Lab removed
+- The CFA Lab at `/labs/cfa` and its stored data are gone. Related pull request: [#351](https://github.com/hashadar/hashadar_website/pull/351)
+
 ### 2026-12-09 — WMW lab UI overhaul
 - WMW has a redesigned, cleaner interface. Related pull request: [#337](https://github.com/hashadar/hashadar_website/pull/337)
 
