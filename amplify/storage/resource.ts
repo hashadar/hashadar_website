@@ -1,4 +1,5 @@
 import { defineStorage } from '@aws-amplify/backend';
+import { wardrobeAssist } from '../functions/wardrobe-assist/resource';
 
 /**
  * Optional freeform Body prose for Job OS entities.
@@ -59,6 +60,27 @@ export const wmwSnapshotsStorage = defineStorage({
   access: (allow) => ({
     'snapshots/*': [
       allow.authenticated.to(['read', 'write', 'delete']),
+    ],
+  }),
+});
+
+/**
+ * Private Wardrobe lab images and job results. Authenticated Site Admin only.
+ *
+ * - `items/{itemId}/*`: photos, cut-outs and shop pictures of an Item.
+ * - `jobs/{jobId}.json`: results written by `wardrobe-assist`, read then deleted
+ *   by the Lab.
+ */
+export const wardrobeImagesStorage = defineStorage({
+  name: 'wardrobeImages',
+  access: (allow) => ({
+    'items/*': [
+      allow.authenticated.to(['read', 'write', 'delete']),
+      allow.resource(wardrobeAssist).to(['read', 'write']),
+    ],
+    'jobs/*': [
+      allow.authenticated.to(['read', 'delete']),
+      allow.resource(wardrobeAssist).to(['write']),
     ],
   }),
 });

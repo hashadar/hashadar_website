@@ -176,6 +176,16 @@ export function assertValidLabsPage(data: unknown): void {
   });
 }
 
+export function assertValidWardrobePage(data: unknown): void {
+  const page = requireRecord(data, 'wardrobe');
+  requireString(page, 'heading', 'wardrobe');
+  requireString(page, 'description', 'wardrobe');
+  requireString(page, 'unauthenticatedHeading', 'wardrobe');
+  requireString(page, 'unauthenticatedDescription', 'wardrobe');
+  requireString(page, 'signInLabel', 'wardrobe');
+  requireString(page, 'checkingSessionLabel', 'wardrobe');
+}
+
 export function assertValidWmwPage(data: unknown): void {
   const page = requireRecord(data, 'wmw');
   requireString(page, 'heading', 'wmw');

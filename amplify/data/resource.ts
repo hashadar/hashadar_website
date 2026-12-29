@@ -1,5 +1,6 @@
 import { type ClientSchema, a, defineData } from '@aws-amplify/backend';
 import { analyseFit } from '../functions/analyse-fit/resource';
+import { wardrobeAssist } from '../functions/wardrobe-assist/resource';
 
 /**
  * Job OS hunting graph: Employer → Opportunity → Application, plus Decision Events.
@@ -157,6 +158,56 @@ const schema = a.schema({
     .returns(a.string())
     .authorization((allow) => [allow.authenticated()])
     .handler(a.handler.function(analyseFit)),
+
+  // --- Wardrobe lab (docs/wardrobe/CONTEXT.md). Private to the signed-in Site
+  // Admin; nothing about the room or the clothes lives in the repo (ADR 0014). ---
+  WardrobePlace: a
+    .model({
+      name: a.string().required(),
+      // room | unit | shelf | drawer | rail | hooks | box
+      kind: a.string().required(),
+      parentId: a.id(),
+      sortOrder: a.integer().required(),
+    })
+    .authorization((allow) => [
+      allow.authenticated().to(['read', 'create', 'update', 'delete']),
+    ]),
+
+  WardrobeItem: a
+    .model({
+      name: a.string().required(),
+      category: a.string().required(),
+      colours: a.string().array(),
+      pattern: a.string(),
+      brand: a.string(),
+      size: a.string(),
+      warmth: a.integer(),
+      notes: a.string(),
+      placeId: a.id(),
+      // stored | wash | lent | packed
+      status: a.string().required(),
+      sourceUrl: a.string(),
+      imageKeys: a.string().array(),
+      coverKey: a.string(),
+      needsReview: a.boolean().default(true),
+    })
+    .authorization((allow) => [
+      allow.authenticated().to(['read', 'create', 'update', 'delete']),
+    ]),
+
+  // Runs async (Event invocation); the Lab polls `jobs/{jobId}.json` in the
+  // wardrobeImages bucket for the result.
+  startWardrobeAssist: a
+    .mutation()
+    .arguments({
+      jobId: a.string().required(),
+      task: a.string().required(),
+      itemId: a.string(),
+      imageKey: a.string(),
+      url: a.string(),
+    })
+    .authorization((allow) => [allow.authenticated()])
+    .handler(a.handler.function(wardrobeAssist).async()),
 });
 
 export type Schema = ClientSchema<typeof schema>;
