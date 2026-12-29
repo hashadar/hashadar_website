@@ -49,7 +49,7 @@ npm run build
 | Doc | Purpose |
 |-----|---------|
 | [CHANGELOG.md](CHANGELOG.md) | Product changes released to production |
-| [CONTEXT-MAP.md](CONTEXT-MAP.md) | Domain contexts (Site, Job OS, WMW, Court Board, CFA) |
+| [CONTEXT-MAP.md](CONTEXT-MAP.md) | Domain contexts (Site, Job OS, WMW, Court Board) |
 | [Codebase conventions](docs/CODEBASE-CONVENTIONS.md) | Imports, data layer, design system, Next.js |
 | [Branching, CI and deployment](docs/DEPLOYMENT.md) | `develop` / `main`, Actions, Amplify |
 | [AGENTS.md](AGENTS.md) | Agent entry point |
