@@ -170,6 +170,15 @@ export interface JobOsNavItem {
   href: string;
 }
 
+export interface WardrobePageData {
+  heading: string;
+  description: string;
+  unauthenticatedHeading: string;
+  unauthenticatedDescription: string;
+  signInLabel: string;
+  checkingSessionLabel: string;
+}
+
 export interface WmwPageData {
   heading: string;
   description: string;
