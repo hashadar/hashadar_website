@@ -16,6 +16,8 @@ const eslintConfig = defineConfig([
     ".amplify/**",
     // Legacy scripts (tracked separately as tech debt)
     "scripts/**",
+    // Third-party runtime copied from node_modules at build time.
+    "public/ort/**",
   ]),
 ]);
 

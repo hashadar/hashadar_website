@@ -4,6 +4,7 @@ import aboutData from './pages/about.json';
 import blogData from './pages/blog.json';
 import labsData from './pages/labs.json';
 import jobOsData from './pages/job-os.json';
+import wardrobeData from './pages/wardrobe.json';
 import wmwData from './pages/wmw.json';
 import courtBoardData from './pages/court-board.json';
 import loginData from './pages/login.json';
@@ -20,6 +21,7 @@ import type {
   BlogPageData,
   LabsPageData,
   JobOsPageData,
+  WardrobePageData,
   WmwPageData,
   CourtBoardPageData,
   LoginPageData,
@@ -42,6 +44,7 @@ import {
   assertValidNavigation,
   assertValidPortfolioPage,
   assertValidSite,
+  assertValidWardrobePage,
   assertValidWmwPage,
   assertValidCourtBoardPage,
   validateDataFile,
@@ -53,6 +56,7 @@ validateDataFile('pages/about.json', aboutData, assertValidAboutPage);
 validateDataFile('pages/blog.json', blogData, assertValidBlogPage);
 validateDataFile('pages/labs.json', labsData, assertValidLabsPage);
 validateDataFile('pages/job-os.json', jobOsData, assertValidJobOsPage);
+validateDataFile('pages/wardrobe.json', wardrobeData, assertValidWardrobePage);
 validateDataFile('pages/wmw.json', wmwData, assertValidWmwPage);
 validateDataFile('pages/court-board.json', courtBoardData, assertValidCourtBoardPage);
 validateDataFile('pages/login.json', loginData, assertValidLoginPage);
@@ -68,6 +72,7 @@ export const about = aboutData as AboutPageData;
 export const blog = blogData as BlogPageData;
 export const labs = labsData as LabsPageData;
 export const jobOs = jobOsData as JobOsPageData;
+export const wardrobe = wardrobeData as WardrobePageData;
 export const wmw = wmwData as WmwPageData;
 export const courtBoard = courtBoardData as CourtBoardPageData;
 export const login = loginData as LoginPageData;
@@ -94,6 +99,7 @@ export function getPageData(route: '/blog'): BlogPageData;
 export function getPageData(route: '/portfolio'): PortfolioPageData;
 export function getPageData(route: '/labs'): LabsPageData;
 export function getPageData(route: '/labs/job-os'): JobOsPageData;
+export function getPageData(route: '/labs/wardrobe'): WardrobePageData;
 export function getPageData(route: '/labs/wmw'): WmwPageData;
 export function getPageData(route: '/labs/court-board'): CourtBoardPageData;
 export function getPageData(route: '/login'): LoginPageData;
@@ -107,6 +113,7 @@ export function getPageData(
   | PortfolioPageData
   | LabsPageData
   | JobOsPageData
+  | WardrobePageData
   | WmwPageData
   | CourtBoardPageData
   | LoginPageData
@@ -127,6 +134,8 @@ export function getPageData(route: string) {
       return labs;
     case '/labs/job-os':
       return jobOs;
+    case '/labs/wardrobe':
+      return wardrobe;
     case '/labs/wmw':
       return wmw;
     case '/labs/court-board':
