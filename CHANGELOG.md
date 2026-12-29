@@ -4,6 +4,9 @@ User-visible changes that reached production, newest first within each section. 
 
 ## Recent releases
 
+### 2026-12-29 — Wardrobe lab
+- New private lab at `/labs/wardrobe`: an inventory of clothes and where each piece lives, with photo capture. Related pull request: [#354](https://github.com/hashadar/hashadar_website/pull/354)
+
 ### 2026-12-29 — CFA Lab removed
 - The CFA Lab at `/labs/cfa` and its stored data are gone. Related pull request: [#351](https://github.com/hashadar/hashadar_website/pull/351)
 
