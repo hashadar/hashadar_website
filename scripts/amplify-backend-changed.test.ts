@@ -70,7 +70,7 @@ describe('backendNeedsDeploy', () => {
     expect(
       backendNeedsDeploy({
         parentRef: 'PARENT',
-        changedPaths: ['src/app/page.tsx', 'docs/CI-AND-DEPLOYMENT.md'],
+        changedPaths: ['src/app/page.tsx', 'docs/DEPLOYMENT.md'],
       }),
     ).toBe(false);
   });

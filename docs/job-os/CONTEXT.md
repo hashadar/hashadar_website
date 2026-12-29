@@ -1,6 +1,6 @@
 # Job OS
 
-Private job-hunting operating system for the **Site Admin** (see [Site context](./docs/site/CONTEXT.md)). The core data model is Employer → Opportunity → Application. Listing evidence lives on Opportunity; the former JobDescription noun and the market-pulse publication pipeline are not part of the hunting-graph product. The authenticated product lives at `/labs/job-os` (Overview attention surface plus Employers | Opportunities | Applications | Profile | Lists); no public Job OS publication is planned. Sign-in is site-wide — Job OS does not own auth or Admin.
+Private job-hunting operating system for the **Site Admin** (see [Site context](../site/CONTEXT.md)). The core data model is Employer → Opportunity → Application. Listing evidence lives on Opportunity; the former JobDescription noun and the market-pulse publication pipeline are not part of the hunting-graph product. The authenticated product lives at `/labs/job-os` (Overview attention surface plus Employers | Opportunities | Applications | Profile | Lists); no public Job OS publication is planned. Sign-in is site-wide — Job OS does not own auth or Admin.
 
 ## Language
 
