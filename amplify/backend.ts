@@ -4,9 +4,7 @@ import { auth } from './auth/resource.js';
 import { createCourtBoardResources } from './court-board/resource.js';
 import { data } from './data/resource.js';
 import { analyseFit } from './functions/analyse-fit/resource.js';
-import { cfaAssist } from './functions/cfa-assist/resource.js';
 import {
-  cfaScreenshotsStorage,
   siteContentStorage,
   storage,
   wmwSnapshotsStorage,
@@ -18,9 +16,7 @@ const backend = defineBackend({
   storage,
   siteContentStorage,
   wmwSnapshotsStorage,
-  cfaScreenshotsStorage,
   analyseFit,
-  cfaAssist,
 });
 
 // Owner-only Cognito: disable self-sign-up (admin invite / AdminCreateUser only).
@@ -29,10 +25,8 @@ cfnUserPool.adminCreateUserConfig = {
   allowAdminCreateUserOnly: true,
 };
 
-// Invoke on foundation models and inference profiles. Job OS Fit Insight
-// (Meta Llama) and the CFA Lab assist (Claude Sonnet 4.6, vision extraction)
-// share the grant.
-const bedrockInvoke = () =>
+// Job OS Fit Insight (Meta Llama) invokes foundation models and inference profiles.
+backend.analyseFit.resources.lambda.addToRolePolicy(
   new PolicyStatement({
     actions: [
       'bedrock:InvokeModel',
@@ -42,9 +36,8 @@ const bedrockInvoke = () =>
       'arn:aws:bedrock:*::foundation-model/*',
       'arn:aws:bedrock:*:*:inference-profile/*',
     ],
-  });
-backend.analyseFit.resources.lambda.addToRolePolicy(bedrockInvoke());
-backend.cfaAssist.resources.lambda.addToRolePolicy(bedrockInvoke());
+  }),
+);
 
 // Court Board: public-write Lab with its own DynamoDB table, outside the Job OS
 // `a.schema`. SSR reaches it through a customer-managed policy attached once to

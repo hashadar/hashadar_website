@@ -40,7 +40,7 @@ Backend definitions are in `amplify/` (Cognito, Job OS data/storage, Site Conten
 
 ### Function dependencies
 
-Amplify bundles functions with esbuild from the **root** `node_modules`, installed from the root `package-lock.json`. Nothing runs `npm install` in `amplify/functions/*`, so function imports (`@aws-sdk/client-bedrock-runtime`, `@aws-sdk/client-s3`) must be root dependencies. Do not add per-function lockfiles.
+Amplify bundles functions with esbuild from the **root** `node_modules`, installed from the root `package-lock.json`. Nothing runs `npm install` in `amplify/functions/*`, so function imports (`@aws-sdk/client-bedrock-runtime`) must be root dependencies. Do not add per-function lockfiles.
 
 ### Node
 
